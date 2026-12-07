@@ -112,12 +112,20 @@ def test_the_plugin_readme_is_a_complete_listing() -> None:
                    "sends no telemetry", "goes to your store", "AI provider", "customers:read", "https://apexaiofficial.com/privacy#shop-plugin",
                    "`pending_approval`", "401", "404 or 405", "support@apexaiofficial.com"):
         assert needle in readme, needle
-    # People who came from an ad know the bot's name and handle, not the product's: name both in the first paragraph.
-    assert "ApexAi Stores (@ApexAiStores_bot)" in readme.split("\n\n", 2)[1], "bot handle near the top"
     prompts = re.findall(r'^- "[^"]+', without_code_blocks(readme.split("## Example prompts", 1)[1].split("\n## ", 1)[0]), re.M)
     assert len(prompts) >= 3, prompts
     words = re.findall(r"\w+", without_code_blocks(readme))
     assert 450 <= len(words) <= 900, len(words)
+
+
+def test_the_listing_names_the_product_in_one_place() -> None:
+    """The product's public name may change. The listing names it only in its title and opening sentence, plus the
+    /plugin steps that quote the manifest's displayName, so a rename touches those and nothing else."""
+    readme = (PLUGIN / "README.md").read_text(encoding="utf-8")
+    name = load_json(MANIFEST)["displayName"]
+    title, opening, rest = readme.split("\n\n", 2)
+    assert title == f"# {name}" and opening.startswith(f"{name} is ")
+    assert rest.replace(f"open {name} under Installed", "").count(name) == 0
 
 
 def test_no_guide_hard_codes_a_plugin_id_for_configure() -> None:
