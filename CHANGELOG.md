@@ -16,8 +16,8 @@ Ready for Claude's plugin directory. The tools and the store's API are unchanged
   those apps to `/plugin`.
 - **Configure without a fixed plugin id.** Every guide says "run `/plugin`, open Shop Bot under Installed, choose
   Configure options", which also works for a plugin added from the directory.
-- **The plugin README is the listing page:** what Shop Bot is, requirements, install (one step or two),
-  configure, example prompts, how changes work, privacy (what reaches the store and the AI provider), the endpoint
+- **The plugin README is the listing page:** what Shop Bot is and where a store is opened (ApexAi Stores,
+  @ApexAiStores_bot), requirements, install (one step or two), configure, example prompts, how changes work, privacy (what reaches the store and the AI provider), the endpoint
   (`https://<store id>.apexaistores.app/api/merchant/v1/mcp`, operated by ApexAi), troubleshooting and support.
 - **Manifest:** a one-sentence description for the audience, `privacyPolicyUrl`, `termsOfServiceUrl`, and
   `documentationUrl` pointing at the README.

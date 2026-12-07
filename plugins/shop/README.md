@@ -1,8 +1,9 @@
 # Shop Bot
 
 For merchants who sell with Shop Bot, a Telegram store for digital goods priced in Telegram Stars that ApexAi
-runs for you. Run your store from Claude Code in plain language: sales and what needs attention, catalog and
-prices, coupons, licence keys, support tickets, download restores, reviews and custom-order requests.
+runs for you. You open your store in ApexAi Stores (@ApexAiStores_bot), ApexAi's bot on Telegram. Run your
+store from Claude Code in plain language: sales and what needs attention, catalog and prices, coupons, licence
+keys, support tickets, download restores, reviews and custom-order requests.
 
 **Claude Code only.** The claude.ai apps (chat and Cowork) load the plugin's skills but not the store's tools:
 your store's address and token come from settings those apps do not ask for.
@@ -10,7 +11,7 @@ your store's address and token come from settings those apps do not ask for.
 ## Requirements
 
 - Claude Code 2.1.282 or later.
-- A Shop Bot store opened in @ApexAiStores_bot on Telegram. The current offer and prices are on
+- A Shop Bot store. The current offer and prices are on
   [apexaiofficial.com/shop](https://apexaiofficial.com/shop).
 - An API token from your store bot. Only the store's owner can create one.
 

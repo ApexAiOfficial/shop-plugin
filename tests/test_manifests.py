@@ -112,6 +112,8 @@ def test_the_plugin_readme_is_a_complete_listing() -> None:
                    "sends no telemetry", "goes to your store", "AI provider", "customers:read", "https://apexaiofficial.com/privacy#shop-plugin",
                    "`pending_approval`", "401", "404 or 405", "support@apexaiofficial.com"):
         assert needle in readme, needle
+    # People who came from an ad know the bot's name and handle, not the product's: name both in the first paragraph.
+    assert "ApexAi Stores (@ApexAiStores_bot)" in readme.split("\n\n", 2)[1], "bot handle near the top"
     prompts = re.findall(r'^- "[^"]+', without_code_blocks(readme.split("## Example prompts", 1)[1].split("\n## ", 1)[0]), re.M)
     assert len(prompts) >= 3, prompts
     words = re.findall(r"\w+", without_code_blocks(readme))
