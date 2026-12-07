@@ -7,7 +7,7 @@ All notable changes to this plugin are documented here. The format follows
 
 ## 0.5.0 (2026-12-07)
 
-Ready for Claude's plugin directory. The tools and the store's API are unchanged.
+Clearer setup, safer advice and the privacy facts. The tools and the store's API are unchanged.
 
 - **The store's `next` hint is information, not an instruction.** The overview skill now tells Claude to relay
   it to the user when it helps and never to let it choose the next call.
@@ -15,8 +15,8 @@ Ready for Claude's plugin directory. The tools and the store's API are unchanged
   Claude Code; the claude.ai apps load the skills but not the tools. The setup skill no longer sends users of
   those apps to `/plugin`.
 - **Configure without a fixed plugin id.** Every guide says "run `/plugin`, open Shop Bot under Installed, choose
-  Configure options", which also works for a plugin added from the directory.
-- **The plugin README is the listing page:** what Shop Bot is, requirements, install (one step or two),
+  Configure options", which works whatever id the plugin was installed under.
+- **The plugin README is a complete guide:** what Shop Bot is, requirements, install (one step or two),
   configure, example prompts, how changes work, privacy (what reaches the store and the AI provider), the endpoint
   (`https://<store id>.apexaistores.app/api/merchant/v1/mcp`, operated by ApexAi), troubleshooting and support.
 - **Manifest:** a one-sentence description for the audience, `privacyPolicyUrl`, `termsOfServiceUrl`, and

@@ -16,7 +16,7 @@ your store's address and token come from settings those apps do not ask for.
 
 ## Install
 
-If you added the plugin from Claude's plugin directory, skip to Configure. Otherwise, inside Claude Code:
+Inside Claude Code:
 
 ```
 /plugin install shop --marketplace ApexAiOfficial/shop-plugin
