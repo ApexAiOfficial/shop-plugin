@@ -1,28 +1,99 @@
 # Shop Bot
 
-Run your Shop Bot store in plain language from Claude Code: sales reports and what needs attention, then
-catalog, price and membership plan changes, coupons, licence-key imports, support replies, download
-restores, review moderation and custom-order requests. The plugin
-connects to your store's own MCP server with an API token you create in Telegram. The token's preset decides
-what Claude may change; destructive changes take a confirmed second call, and big ones wait until you tap
-Approve in Telegram.
+For merchants who sell with Shop Bot, a Telegram store for digital goods priced in Telegram Stars that ApexAi
+runs for you. Run your store from Claude Code in plain language: sales and what needs attention, catalog and
+prices, coupons, licence keys, support tickets, download restores, reviews and custom-order requests.
+
+**Claude Code only.** The claude.ai apps (chat and Cowork) load the plugin's skills but not the store's tools:
+your store's address and token come from settings those apps do not ask for.
+
+## Requirements
+
+- Claude Code 2.1.282 or later.
+- A Shop Bot store opened in @ApexAiStores_bot on Telegram. The current offer and prices are on
+  [apexaiofficial.com/shop](https://apexaiofficial.com/shop).
+- An API token from your store bot. Only the store's owner can create one.
+
+## Install
+
+If you added the plugin from Claude's plugin directory, skip to Configure. Otherwise, inside Claude Code:
+
+```
+/plugin install shop --marketplace ApexAiOfficial/shop-plugin
+```
+
+Or in a terminal:
+
+```bash
+claude plugin marketplace add ApexAiOfficial/shop-plugin
+claude plugin install shop@shop-plugin
+```
 
 ## Configure
 
-1. In a private chat with your store bot, send `/apitoken new Claude` and pick a preset: Read-only (changes
-   nothing), Support (tickets and download restores), Catalog and stock (items, prices, categories,
-   membership plans and keys) or Full (everything, coupons, broadcasts, reviews and custom orders included). Copy the token and the MCP address the bot
-   shows.
-2. Run `/plugin configure shop@shop-plugin`, enter the address and the token, then `/reload-plugins`.
-3. Ask "Check my shop connection."
+1. In a private chat with your store bot, send `/apitoken new Claude` and pick what the token may do:
+   Read-only (changes nothing), Support (tickets and download restores), Catalog and stock (items, prices,
+   categories, membership plans and keys) or Full (everything, coupons, broadcasts, reviews and custom orders
+   included). Pick the smallest that covers the job. The bot shows the token once, with a copy button, and
+   your store's MCP address.
+2. In Claude Code, run `/plugin`, open Shop Bot under Installed, choose Configure options, and enter the
+   address and the token. Then run `/reload-plugins`.
+3. Ask: "Check my shop connection."
 
-Never paste the token into the chat. The token is kept in Claude Code's secure storage and sent only to the
-address you configured. Licence keys you import through the chat reach the AI provider: use `/addkeys` with
-a file in the store bot for keys that must stay private.
+Never paste the token into the chat. Claude Code keeps it in its secure storage, not in `settings.json`.
 
-## Skills
+## Example prompts
 
-`shop` (overview), `setup`, `store-health`, `sales`, `catalog`, `memberships`, `coupons`, `stock`, `orders`,
-`support`, `reviews` and `custom-orders`.
+- "What needs my attention in the shop today?"
+- "How did sales do in the last 30 days compared with the 30 before? Which items sold best?"
+- "Create a 'Templates' category and add a 'Notion budget template' item for 250 Stars."
+- "Create a coupon SPRING20: 20% off, 200 uses, until the end of the month."
+- "Restore the downloads for order 1042, then reply to ticket 31 that the download link was reset, and close
+  the ticket."
+- "Show the review queue. Publish honest reviews of any rating and reject spam."
 
-Full documentation, privacy and troubleshooting: https://github.com/ApexAiOfficial/shop-plugin
+## How changes work
+
+The token's preset decides what Claude may change, and the store, not the plugin, enforces every rule:
+
+- **Direct:** routine edits such as a new item, a description or a reply happen in one call.
+- **Two-step:** deletions and other destructive changes first return the exact effect and change nothing.
+  Claude shows you that effect and confirms only after you agree.
+- **Approval:** big changes (deep price cuts, large coupons, broadcasts, texts to buyers with contact details)
+  wait until the store owner taps Approve on the card the store bot sends in Telegram. Until then Claude
+  reports them as waiting, never as done.
+
+Refunds never go through the plugin.
+
+## Privacy and data
+
+- **Where it connects.** Only to your store's MCP server,
+  `https://<store id>.apexaistores.app/api/merchant/v1/mcp`, operated by ApexAi, with your token as a
+  bearer header. The plugin runs no code on your machine, contacts nothing else and sends no telemetry.
+- **What reaches your AI provider.** Tool results pass through your Claude Code conversation, so they reach
+  the AI provider Claude Code uses and stay in your session history: sales and catalog data, ticket text,
+  reviews, custom-order briefs, buyer Telegram ids (only with the `customers:read` scope: a Full or custom
+  token) and licence keys you import through the chat. For private keys, use `/addkeys` with a file in the
+  store bot. A token with fewer scopes shares less.
+- **What your store receives and keeps.** Each tool call Claude makes, with its arguments (a reply's text, an
+  item's details, coupon terms, keys you import), goes to your store, which applies it like a change made in
+  Telegram. The store keeps your token only as a hash, a short record of each change for 48 hours, and an
+  audit log of every change, each token's first use and every buyer lookup. ApexAi receives those tool calls,
+  not your Claude Code conversation. Details and retention:
+  [privacy policy](https://apexaiofficial.com/privacy#shop-plugin).
+
+## Troubleshooting
+
+| Symptom | Fix |
+| --- | --- |
+| No shop tools in the session | In Claude Code, run `/plugin`, open Shop Bot under Installed, choose Configure options, then `/reload-plugins`. Outside Claude Code the tools do not load. |
+| `/mcp` shows `shop` failed with 401 | The token is wrong, expired or revoked. Create a new one with `/apitoken new <name>` and configure it. |
+| `/mcp` shows `shop` failed with 404 or 405 | Wrong address, or the API is off for your store. Use the exact address `/apitoken` prints. |
+| A change waits for approval (`pending_approval`) | Not an error: nothing has changed yet. The store owner taps Approve on the store bot's card within 15 minutes; then ask Claude to check it. |
+
+## Support
+
+Write to support@apexaiofficial.com or open a [GitHub issue](https://github.com/ApexAiOfficial/shop-plugin/issues).
+Full documentation, every tool and every error code:
+[github.com/ApexAiOfficial/shop-plugin](https://github.com/ApexAiOfficial/shop-plugin#readme).
+Terms: [apexaiofficial.com/terms](https://apexaiofficial.com/terms).

@@ -87,6 +87,38 @@ def test_root_readme_documents_install_endpoints_privacy_and_support() -> None:
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     for needle in ("claude plugin marketplace add ApexAiOfficial/shop-plugin",
                    "claude plugin install shop@shop-plugin",
-                   "/plugin configure shop@shop-plugin",
+                   "open Shop Bot under Installed, choose Configure options",
                    "## Endpoints contacted", "## Privacy", "## Support", "support@apexaiofficial.com"):
         assert needle in readme, needle
+
+
+def test_the_directory_listing_fields() -> None:
+    """The directory shows these: a short description for the audience, the privacy policy and the terms."""
+    manifest = load_json(MANIFEST)
+    assert manifest["description"].startswith("For Shop Bot merchants")
+    assert len(manifest["description"].split()) <= 30 and "approv" in manifest["description"].lower()
+    assert manifest["privacyPolicyUrl"] == "https://apexaiofficial.com/privacy#shop-plugin"
+    assert manifest["termsOfServiceUrl"] == "https://apexaiofficial.com/terms"
+    assert manifest["documentationUrl"] == "https://github.com/ApexAiOfficial/shop-plugin#readme"
+
+
+def test_the_plugin_readme_is_a_complete_listing() -> None:
+    """The directory reads only the plugin folder and shows its README as the listing: it must say where the plugin
+    works, how to install and configure it, what it sends where, how to troubleshoot it, and give working prompts."""
+    readme = (PLUGIN / "README.md").read_text(encoding="utf-8")
+    for needle in ("Claude Code only", "@ApexAiStores_bot", "/plugin install shop --marketplace ApexAiOfficial/shop-plugin",
+                   "claude plugin install shop@shop-plugin", "open Shop Bot under Installed, choose Configure options",
+                   "/apitoken new", "https://<store id>.apexaistores.app/api/merchant/v1/mcp", "operated by ApexAi",
+                   "sends no telemetry", "goes to your store", "AI provider", "customers:read", "https://apexaiofficial.com/privacy#shop-plugin",
+                   "`pending_approval`", "401", "404 or 405", "support@apexaiofficial.com"):
+        assert needle in readme, needle
+    prompts = re.findall(r'^- "[^"]+', without_code_blocks(readme.split("## Example prompts", 1)[1].split("\n## ", 1)[0]), re.M)
+    assert len(prompts) >= 3, prompts
+    words = re.findall(r"\w+", without_code_blocks(readme))
+    assert 450 <= len(words) <= 900, len(words)
+
+
+def test_no_guide_hard_codes_a_plugin_id_for_configure() -> None:
+    """A plugin added from the directory loads as shop@synced, so no guide may name one id to configure."""
+    for path in (ROOT / "README.md", PLUGIN / "README.md", *PLUGIN.glob("skills/**/*.md")):
+        assert "/plugin configure shop@" not in path.read_text(encoding="utf-8"), path.relative_to(ROOT)

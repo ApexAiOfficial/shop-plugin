@@ -8,10 +8,14 @@ description: This skill should be used when the user asks to "connect my Shop Bo
 **Route.** The plugin's `shop` MCP server needs two settings: the store's MCP address and an API token.
 When it is connected, `get_store` answers; when it is not, no shop tool is listed in this session.
 
+The plugin works in Claude Code only: the claude.ai apps (chat and Cowork) load its skills but not its MCP
+server, because the server's address and token come from settings those apps do not ask for. If no shop tool
+exists and this session is not Claude Code, say so, and point the user to Claude Code instead of `/plugin`.
+
 ## What the owner needs
 
-1. A Shop Bot store in the public beta or on the Business plan, with the merchant API on. In a private chat with the store bot,
-   `/apitoken` lists tokens; if it says the API is not available for the store, ApexAi support can help
+1. A Shop Bot store opened in @ApexAiStores_bot. In a private chat with the store bot, `/apitoken` lists
+   tokens; if it says the API is not available for the store, ApexAi support can help
    (support@apexaiofficial.com).
 2. A token: send `/apitoken new <name>` (for example `/apitoken new Claude laptop`) in that private chat,
    and pick what it may do:
@@ -24,8 +28,8 @@ When it is connected, `get_store` answers; when it is not, no shop tool is liste
 
    Suggest the smallest preset that covers the task. The bot shows the token once, with a copy button, and
    the store's MCP address (ending in `/api/merchant/v1/mcp`). Only the store owner can create tokens.
-3. The user enters both in Claude Code, never in this chat: `/plugin configure shop@shop-plugin`, then
-   `/reload-plugins`. The token is a sensitive setting, entered in a masked field and kept in Claude Code's
+3. The user enters both in Claude Code, never in this chat: run `/plugin`, open Shop Bot under Installed,
+   choose Configure options, then run `/reload-plugins`. The token is a sensitive setting, entered in a masked field and kept in Claude Code's
    secure storage, not in `settings.json`.
 
 ## Check the connection
@@ -42,7 +46,7 @@ When it is connected, `get_store` answers; when it is not, no shop tool is liste
 
 | Result | Meaning | Do |
 | --- | --- | --- |
-| No shop tools listed | Not configured, or the server refused the connection | Ask the user to run `/plugin configure shop@shop-plugin`, then `/reload-plugins`; `/mcp` shows the server's state |
+| No shop tools listed | Not configured, or the server refused the connection; outside Claude Code, the plugin's tools never load | In Claude Code: run `/plugin`, open Shop Bot under Installed, choose Configure options, then `/reload-plugins`; `/mcp` shows the server's state. Elsewhere: use Claude Code |
 | `unauthorized` | The token is unknown or mistyped | Configure the token again, copied with the bot's copy button |
 | `token_expired` or `token_revoked` | The token stopped working | The owner creates a new one with `/apitoken new <name>` |
 | `token_inactive` | Its creator no longer owns the store | The current owner creates a token |

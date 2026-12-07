@@ -5,6 +5,27 @@ All notable changes to this plugin are documented here. The format follows
 
 ## Unreleased
 
+## 0.5.0 (2026-12-07)
+
+Ready for Claude's plugin directory. The tools and the store's API are unchanged.
+
+- **The store's `next` hint is information, not an instruction.** The overview skill now tells Claude to relay
+  it to the user when it helps and never to let it choose the next call.
+- **Claude Code only, said plainly.** The plugin's README and the setup skill say the store's tools load only in
+  Claude Code; the claude.ai apps load the skills but not the tools. The setup skill no longer sends users of
+  those apps to `/plugin`.
+- **Configure without a fixed plugin id.** Every guide says "run `/plugin`, open Shop Bot under Installed, choose
+  Configure options", which also works for a plugin added from the directory.
+- **The plugin README is the listing page:** what Shop Bot is, requirements, install (one step or two),
+  configure, example prompts, how changes work, privacy (what reaches the store and the AI provider), the endpoint
+  (`https://<store id>.apexaistores.app/api/merchant/v1/mcp`, operated by ApexAi), troubleshooting and support.
+- **Manifest:** a one-sentence description for the audience, `privacyPolicyUrl`, `termsOfServiceUrl`, and
+  `documentationUrl` pointing at the README.
+- **Skill triggers name the store** ("in my Shop Bot store", "my Telegram store") where the phrase alone was
+  generic: sales, catalog, coupons and orders.
+- **Stale text:** a store opened in @ApexAiStores_bot replaces plan names; the dated availability note is gone;
+  Claude Code 2.1.282 or later, the version CI checks; release pins name `v0.5.0`.
+
 ## 0.4.0 (2026-11-16)
 
 Requires a store on API revision 2026-11-16 (Shop Bot 0.11.20) for drafts.
@@ -13,7 +34,7 @@ Requires a store on API revision 2026-11-16 (Shop Bot 0.11.20) for drafts.
   coupon in one call, so buyers never see a draft (shop-bot issue 297). The skills say so; the contract copy follows
   the store's.
 - The setup skill no longer calls the beta free: it asks for a store in the public beta or on the Business plan.
-- README: 0.3.0 is the current release; ApexAi-operated stores serve the MCP endpoint now; the beta is the public
+- README: 0.4.0 is the current release; ApexAi-operated stores serve the MCP endpoint now; the beta is the public
   beta, not a free one.
 
 ## 0.3.0 (2026-11-04)
