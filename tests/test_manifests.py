@@ -9,6 +9,7 @@ from conftest import PLUGIN, ROOT, load_json, without_code_blocks
 MARKETPLACE = ROOT / ".claude-plugin" / "marketplace.json"
 MANIFEST = PLUGIN / ".claude-plugin" / "plugin.json"
 MCP = PLUGIN / ".mcp.json"
+ICON = PLUGIN / ".claude-plugin" / "icon.png"
 
 
 def test_the_marketplace_is_shop_plugin_and_points_at_the_plugin() -> None:
@@ -64,9 +65,20 @@ def test_nothing_the_host_would_run() -> None:
         assert not (PLUGIN / path).exists(), path
     assert "hooks" not in load_json(MANIFEST)
     for file in PLUGIN.rglob("*"):
-        if file.is_file():
+        if file.is_file() and file != ICON:
             assert file.suffix in {".md", ".json", ""}, file
             assert file.stat().st_size < 256 * 1024, file
+
+
+def test_the_listing_icon_is_a_square_png_the_directory_accepts() -> None:
+    """The directory takes .claude-plugin/icon.png: a square PNG, 512 to 2048 px a side, under 2 MB. It keeps the icon
+    from the first portal save, so the file changes only deliberately."""
+    data = ICON.read_bytes()
+    assert data[:8] == b"\x89PNG\r\n\x1a\n" and data[12:16] == b"IHDR"
+    width, height = int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+    assert width == height and 512 <= width <= 2048, (width, height)
+    assert len(data) < 2 * 1024 * 1024
+    assert "icon" not in load_json(MANIFEST), "the conventional path needs no manifest field"
 
 
 def test_license_and_notice_ship_inside_the_plugin() -> None:

@@ -1,7 +1,7 @@
 {
   "name": "shop",
   "displayName": "Shop Bot",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "For Shop Bot merchants: run your Telegram store from Claude Code in plain language, with destructive changes confirmed first and big ones waiting for your Approve in Telegram.",
   "author": {
     "name": "ApexAiOfficial",

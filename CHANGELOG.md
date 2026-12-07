@@ -5,6 +5,11 @@ All notable changes to this plugin are documented here. The format follows
 
 ## Unreleased
 
+## 0.5.1 (2026-12-07)
+
+- **A listing icon** at `.claude-plugin/icon.png`: ApexAi's mark, 1024 px square, for Claude's plugin directory.
+  Nothing else changes.
+
 ## 0.5.0 (2026-12-07)
 
 Ready for Claude's plugin directory. The tools and the store's API are unchanged.
