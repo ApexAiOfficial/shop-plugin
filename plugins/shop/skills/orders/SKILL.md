@@ -1,6 +1,6 @@
 ---
 name: orders
-description: This skill should be used when the user asks "show order 123", "what did this buyer order", "is this order paid", "was it refunded", "list recent orders", "which payments are open", or wants to look up orders, Stars receipts or a refund's state in their Shop Bot store.
+description: This skill should be used when the user asks "show order 123", "what did this buyer order", "is this order paid", "was it refunded", "list recent orders in my Shop Bot store", "which payments are open", or wants to look up orders, Stars receipts or a refund's state in their Shop Bot store.
 ---
 
 # Orders and payments

@@ -1,6 +1,6 @@
 ---
 name: sales
-description: This skill should be used when the user asks "how are sales", "what sold this week", "revenue last month", "top products", "compare this month with last month", "how many orders in a period", or wants a sales report for their Shop Bot store in Telegram Stars.
+description: This skill should be used when the user asks "how are sales in my Shop Bot store", "what sold this week", "revenue last month", "top products in my Telegram store", "compare this month with last month", "how many orders in a period", or wants a sales report for their Shop Bot store in Telegram Stars.
 ---
 
 # Sales report

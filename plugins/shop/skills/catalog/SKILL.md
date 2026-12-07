@@ -1,6 +1,6 @@
 ---
 name: catalog
-description: This skill should be used when the user asks to "find a product in my store", "add a product", "create a category", "change the price", "rename this item", "publish this item", "hide it", "why is this item not on sale", "delete this item", "add a variant", "make a bundle", "reprice my catalog", "set the version label", or wants to review or change the catalog, prices, variants, bundles or version labels of their Shop Bot store.
+description: This skill should be used when the user asks to "find a product in my store", "add a product to my Shop Bot store", "create a category", "change the price in my Telegram store", "rename this item", "publish this item", "hide it", "why is this item not on sale", "delete this item", "add a variant", "make a bundle", "reprice my catalog", "set the version label", or wants to review or change the catalog, prices, variants, bundles or version labels of their Shop Bot store.
 ---
 
 # Catalog

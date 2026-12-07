@@ -1,6 +1,6 @@
 ---
 name: coupons
-description: This skill should be used when the user asks to "create a coupon", "make a discount code", "list my coupons", "how often was this coupon used", "turn off this coupon", "extend this coupon", "raise the coupon limit", "announce a sale to my buyers", "send a broadcast", or wants to review or change the coupons or broadcasts of their Shop Bot store.
+description: This skill should be used when the user asks to "create a coupon for my Shop Bot store", "make a discount code for my Telegram store", "list my coupons", "how often was this coupon used", "turn off this coupon", "extend this coupon", "raise the coupon limit", "announce a sale to my buyers", "send a broadcast", or wants to review or change the coupons or broadcasts of their Shop Bot store.
 ---
 
 # Coupons and broadcasts

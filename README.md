@@ -10,10 +10,10 @@ the plugin.
 
 | | |
 | --- | --- |
-| Version | 0.4.0 (released 2026-11-16) |
+| Version | 0.5.0 ([changelog](CHANGELOG.md)) |
 | Status | Reads and changes, with confirmations and Telegram approvals enforced by the store |
-| Stores | ApexAi-operated Shop Bot stores: every public beta store, and the Business plan |
-| Hosts | Claude Code (plugin). Codex and other MCP clients: [docs/other-clients.md](docs/other-clients.md) |
+| Stores | ApexAi-operated Shop Bot stores, opened in @ApexAiStores_bot on Telegram |
+| Hosts | Claude Code only: the claude.ai apps (chat and Cowork) load the skills but not the store's tools. Codex and other MCP clients: [docs/other-clients.md](docs/other-clients.md) |
 | License | Apache-2.0 |
 
 ## Contents
@@ -38,8 +38,8 @@ the plugin.
 
 ## How it works
 
-Your store serves an MCP server at `https://<your store>/api/merchant/v1/mcp`. ApexAi operates the store; this
-plugin holds no server code. It gives Claude Code:
+Your store serves an MCP server at `https://<store id>.apexaistores.app/api/merchant/v1/mcp`. ApexAi operates the
+store; this plugin holds no server code. It gives Claude Code:
 
 - the connection: the store's MCP address and your token, sent as `Authorization: Bearer <token>`;
 - twelve skills that teach Claude which tool does what, how to present the answer, and the safety rules: make
@@ -51,14 +51,13 @@ the store, not the plugin, enforces confirmations, approvals and daily limits.
 
 ## Requirements
 
-- Claude Code 2.1 or later.
-- A Shop Bot store in the public beta or on the Business plan. If `/apitoken` in your store bot says the API is not
+- Claude Code 2.1.282 or later (the version CI checks). The plugin's tools load only in Claude Code.
+- A Shop Bot store opened in @ApexAiStores_bot on Telegram. If `/apitoken` in your store bot says the API is not
   available, write to support@apexaiofficial.com.
 - An API token: only the store's owner can create one.
 
-**Availability (2026-11-13):** ApexAi-operated stores serve the MCP endpoint now. The public beta is open: create a
-store in @ApexAiStores_bot on Telegram, and see [apexaiofficial.com/shop](https://apexaiofficial.com/shop)
-for the current price and places.
+To open a store, start @ApexAiStores_bot on Telegram. The current offer and prices are on
+[apexaiofficial.com/shop](https://apexaiofficial.com/shop).
 
 ## Install
 
@@ -69,10 +68,9 @@ claude plugin marketplace add ApexAiOfficial/shop-plugin
 claude plugin install shop@shop-plugin
 ```
 
-Or inside a Claude Code session: `/plugin marketplace add ApexAiOfficial/shop-plugin`, then
-`/plugin install shop@shop-plugin`.
+Or in one step inside a Claude Code session: `/plugin install shop --marketplace ApexAiOfficial/shop-plugin`.
 
-To pin a release: `claude plugin marketplace add ApexAiOfficial/shop-plugin#v0.4.0`.
+To pin a release: `claude plugin marketplace add ApexAiOfficial/shop-plugin#v0.5.0`.
 
 ## Configure
 
@@ -91,7 +89,7 @@ To pin a release: `claude plugin marketplace add ApexAiOfficial/shop-plugin#v0.4
    Pick the smallest preset that does the job, and an expiry. The bot shows the token once, with a copy
    button, and the store's MCP address. Tokens created before your store took changes through the API stay
    read-only: create a new one to change anything.
-2. In Claude Code, run `/plugin configure shop@shop-plugin` and enter:
+2. In Claude Code, run `/plugin`, open Shop Bot under Installed, choose Configure options, and enter:
    - **Store MCP address:** the address the bot printed, ending in `/api/merchant/v1/mcp`;
    - **Store API token:** the token. It is a sensitive setting, kept in Claude Code's secure storage, not in
      `settings.json`.
@@ -210,7 +208,7 @@ Licence-key text, product files, full charge ids and tokens are never returned.
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| No shop tools in the session | The plugin is not configured | `/plugin configure shop@shop-plugin`, then `/reload-plugins` |
+| No shop tools in the session | The plugin is not configured, or this is not Claude Code | In Claude Code: `/plugin`, open Shop Bot under Installed, choose Configure options, then `/reload-plugins` |
 | `/mcp` shows `shop` failed, 401 | Wrong token, or it expired or was revoked | Create a new token with `/apitoken new <name>` and configure it |
 | `/mcp` shows `shop` failed, 404 or 405 | Wrong address, or the API is off for the store | Use the exact address `/apitoken` prints |
 | A tool you expected is missing | The token's preset does not include its scope, or your store does not offer that change yet | If "Check my shop connection" shows the scope, a new token does not help; otherwise create a token with a preset that has it |
@@ -227,7 +225,7 @@ Error codes: [plugins/shop/skills/shop/references/errors.md](plugins/shop/skills
 
 | What | Where | When |
 | --- | --- | --- |
-| Your store's MCP server | the Store MCP address you configure | Whenever Claude Code starts a session with the plugin on, and on every tool call |
+| Your store's MCP server, operated by ApexAi | the Store MCP address you configure: `https://<store id>.apexaistores.app/api/merchant/v1/mcp` | Whenever Claude Code starts a session with the plugin on, and on every tool call |
 
 The plugin contacts nothing else, and sends no telemetry.
 
@@ -244,6 +242,10 @@ The plugin contacts nothing else, and sends no telemetry.
   needs.
 - The store records each token's first use and first change, every change (with the token that made it), and
   every buyer lookup (a buyer filter, or a ticket that shows its buyer), in its audit log.
+- What the store keeps, and for how long, is in ApexAi's
+  [privacy policy](https://apexaiofficial.com/privacy#shop-plugin). In short: a token only as a hash, deleted
+  30 days after it is revoked or expires; the record of each call for 48 hours; approval cards for 7 days after
+  they end; the audit log while the store exists. ApexAi does not receive your Claude Code conversation.
 
 ## Security
 
@@ -261,7 +263,7 @@ claude plugin uninstall shop@shop-plugin
 claude plugin marketplace remove shop-plugin
 ```
 
-A marketplace pinned to `v0.1.0` stays on that release when you update it.
+A marketplace added with a release tag (for example `#v0.5.0`) stays on that release when you update it.
 
 To stop access at the source, revoke the token in `/apitoken`: it stops working at once.
 
