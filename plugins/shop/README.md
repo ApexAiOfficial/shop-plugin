@@ -59,11 +59,12 @@ The token's preset decides what Claude may change, and the store, not the plugin
 - **Direct:** routine edits such as a new item, a description or a reply happen in one call.
 - **Two-step:** deletions and other destructive changes first return the exact effect and change nothing.
   Claude shows you that effect and confirms only after you agree.
-- **Approval:** big changes (deep price cuts, large coupons, broadcasts, texts to buyers with contact details)
-  wait until the store owner taps Approve on the card the store bot sends in Telegram. Until then Claude
-  reports them as waiting, never as done.
+- **Approval:** big changes (deep price cuts, large coupons, broadcasts, voiding licence keys, and any text
+  buyers read with contact details) wait until the store owner taps Approve on the card the store bot sends
+  in Telegram. Until then Claude reports them as waiting, never as done.
 
-Refunds never go through the plugin.
+Refunds never go through the plugin, and neither do an item's first licence keys or keys holding contact
+details: the store owner imports those in the bot.
 
 ## Privacy and data
 

@@ -37,25 +37,29 @@ summarize key text; report counts only.
    each in turn. A stage expires after 15 minutes, and at most 5 may be open per token.
 2. The answer counts what an import would do: `keys`, `would_add`, `duplicates`, `too_long`,
    `available_now`, `available_after`, `comma_lines` (keys holding a comma: a CSV with several columns,
-   say), `turns_on_key_delivery`, `members_only` and `hidden`, with `staged_import` (`id`, `expires_at`).
-   Show the counts.
-3. Commit with `commit_key_import(item_id, staged_import, enable_key_delivery)`, `staged_import` being the
-   stage's `id`, when the counts match what the user asked for. Ask first when `duplicates`, `too_long` or
-   `comma_lines` is above 0, or when `turns_on_key_delivery` is true (the item starts delivering keys).
-   When the user agrees to key delivery starting, pass `enable_key_delivery` true; otherwise leave it out.
-4. `confirm_key_delivery`: the item does not deliver keys yet and the commit did not pass
-   `enable_key_delivery` true (the stage did not show it, or the item changed since). Ask, and after the
-   user agrees commit the same stage again with `enable_key_delivery` true; the stage is still valid.
+   say), `turns_on_key_delivery` (always false: a token never turns key delivery on), `members_only` and
+   `hidden`, with `staged_import` (`id`, `expires_at`). Show the counts.
+3. Commit with `commit_key_import(item_id, staged_import)`, `staged_import` being the stage's `id`, when the
+   counts match what the user asked for. Ask first when `duplicates`, `too_long` or `comma_lines` is above 0.
+   Leave `enable_key_delivery` out: the store ignores it.
+4. `owner_import` (at the stage or the commit): only the store owner can stock these keys. Either the item
+   does not sell keys yet (a first import turns key delivery on for good), or some keys hold a link, an
+   @mention, an email or a phone number (the message then says which keys, by position, never their text).
+   Nothing was stocked. Tell the user the owner imports them in the bot (`/addkeys` with the item's id) or
+   in the admin app. Never edit, drop or reshape keys to get past it.
 5. Report what was added and what is available now. A hidden item still needs publishing (catalog skill).
 
 ## Void and release
 
-- `void_keys(item_id, confirmation)` withdraws ALL of the item's available keys, every batch at once;
-  reserved and delivered keys are untouched. It cannot remove a single batch, and withdrawn keys can never
-  be imported again, so the item may stay out of stock. The first call returns how many (`voidable`); with
-  none it answers `noop`. Tell the user that count and that it is permanent. If they meant one batch and
-  `voidable` is larger than that batch, say so and ask: the API cannot remove a single batch. Confirm only
-  after the user agrees; keys imported after the preview are never withdrawn.
+- `void_keys(item_id)` withdraws ALL of the item's available keys, every batch at once; reserved and
+  delivered keys are untouched. It cannot remove a single batch, and withdrawn keys can never be imported
+  again, so the item may stay out of stock. Before calling it, check `get_item_stock` (`voidable`), tell the
+  user that count and that it is permanent, and call only after they agree. If they meant one batch and
+  `voidable` is larger than that batch, say so and ask: the API cannot remove a single batch.
+- Every void waits for the store owner's Approve: the answer is `pending_approval` (with none to withdraw,
+  `noop`). Nothing is withdrawn until the owner taps Approve; check with `get_approval`. If a sale or an
+  import changes the unsold keys first, the approval ends `changed` and nothing is withdrawn: ask the user
+  before requesting it again.
 - `release_key_holds(item_id, confirmation)` ends the holds of the item's unpaid checkouts, so the keys can
   sell again. For 24 hours after, no checkout can hold any of the item's available keys: whoever pays first
   gets them, and buyers paying at the same moment race for the last ones. Show the user this with the
@@ -74,7 +78,8 @@ Stock as a table: item id, title, available, reserved, sold. Counts only, never 
 | `no_keys` | The text held no key | One key per line; nothing was staged |
 | `too_many_keys` | More than 1,000 keys | Split into batches of 1,000 or fewer |
 | `nothing_to_stock` | A first import in which every key was a duplicate or too long | Check the keys with the user; nothing was staged |
-| `confirm_key_delivery` | The item does not deliver keys yet | Ask; commit again with `enable_key_delivery` true |
+| `owner_import` | A first import, or keys holding contact details: the store owner's alone | Tell the user the owner imports them (`/addkeys` in the bot, or the admin app); never alter keys to get past it |
+| `confirm_key_delivery` | A store not yet updated: the item does not deliver keys yet | Ask; commit again with `enable_key_delivery` true |
 | `confirmation_invalid` | The stage or confirmation expired, was used, or the arguments differ | Stage again, or call again without `confirmation`; show the new counts or effect, and go on only after the user agrees to them |
 | `changed` | The stock moved after the preview | Show the fresh preview; confirm only if the user agrees again |
 | `invalid_arguments` | Over 60,000 characters, say | Split the batch |

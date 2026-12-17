@@ -32,8 +32,8 @@ any price or to add an item to a bundle (the store bot's Catalog and stock or Fu
 
 | Step | MCP tool |
 | --- | --- |
-| New category at the end, shown (or hidden with `active: false`, a draft) | `create_category(title, active)` |
-| Rename a category, or show or hide it with all its items | `update_category(category_id, title, active)` |
+| New category at the end (`active: false`: a hidden draft) | `create_category(title, active)` |
+| Rename a category, or show or hide it with its items | `update_category(category_id, title, active)` |
 | Reorder a category (0 is first) | `move_category(category_id, to_index)` |
 | Delete an empty category | `delete_category(category_id, confirmation)` |
 | New item, created hidden | `create_item(category_id, title, description, price_stars)` |
@@ -59,13 +59,17 @@ descriptions up to 3,500.
    that value before and now, and ask. On a second `conflict`, stop and ask.
 3. `noop` true means the item already had those values.
 
+### Text buyers read
+
+Text with contact details (a link, @mention, email or phone number) answers `pending_approval`
+(`../shop/references/approvals.md`); never rewrite it to get past that.
+
 ### Prices
 
 - Whole Stars: items 1 to 100,000, variants 1 to 10,000. Raises are always direct.
 - A deep cut, to less than half of the reference price (the current price, or the highest price before API
-  price cuts in the last 24 hours), needs the owner's approval: the answer is `pending_approval` (not an
-  error): nothing has changed yet, and the owner taps Approve in Telegram. Never split a deep cut into
-  smaller ones.
+  price cuts in the last 24 hours), answers `pending_approval`: nothing has changed yet. A raise that leaves
+  a bundle under half of its items' prices does too (`references/bundles.md`). Never split a deep cut.
 - `reprice_items(changes, confirmation)`: `changes` lists up to 100 `item_id`, `version` and `price_stars`
   entries, each `version` from `get_item`, each item at most once. Show the user the whole list before the
   first call. Without a deep cut, the first call returns the effect: confirm only after the user agrees. With

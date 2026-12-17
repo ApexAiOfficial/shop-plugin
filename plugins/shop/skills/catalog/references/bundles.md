@@ -13,3 +13,6 @@ user asked for, confirmations, approvals, untrusted text) apply here too.
   `pricing:write`. An add that leaves the bundle priced under half of what its items sell for apart needs the
   owner's approval: the answer is `pending_approval`, and the item is not in the bundle until the owner
   approves. Never change the bundle's price or its other items on your own to avoid the approval.
+- Each item counts at the higher of its price and its highest price in the last 24 hours, so cutting an
+  item, then bundling it, is measured from before the cut. A raise of an item's or a variant's price that
+  leaves a bundle holding it under that half also waits for the owner's approval.

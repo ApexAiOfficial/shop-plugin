@@ -44,7 +44,12 @@ PRICING_TOOLS = {"create_item", "update_item", "add_variant", "update_variant", 
                  "reprice_items", "set_membership_price"}
 APPROVAL_TOOLS = {"update_item", "add_variant", "update_variant", "update_bundle", "reprice_items", "create_coupon",
                   "update_coupon", "reply_ticket", "send_broadcast", "publish_review", "respond_review",
-                  "clarify_custom_order", "reject_custom_order", "set_membership_price"}
+                  "clarify_custom_order", "reject_custom_order", "set_membership_price", "create_category",
+                  "update_category", "create_item", "create_bundle", "set_version_label", "void_keys"}
+
+#: Tools whose contract keeps a `confirmation` input that the store no longer asks for: `void_keys` always
+#: answers pending_approval (the owner's Approve replaced the caller's confirmation), so its level is not two-step.
+CONFIRMATION_RETIRED = {"void_keys"}
 
 #: Approval tools whose vendored contract description does not say "approval", each with why. Every entry
 #: must be re-checked on a contract sync: the cross-check below fails once the description says it, so the
@@ -228,7 +233,8 @@ def test_the_overview_table_gives_every_tool_its_scope_and_level() -> None:
             assert scope.startswith(f"`{expected}`"), f"{name}: scope {scope!r}, the contract says {expected}"
         assert ("`pricing:write`" in scope) == (name in PRICING_TOOLS), f"{name}: pricing:write"
         assert (level == "read") == _reads(name), f"{name}: level {level!r}"
-        assert ("two-step" in level) == ("confirmation" in _inputs(name)[0]), f"{name}: level {level!r}"
+        has_confirmation = "confirmation" in _inputs(name)[0] and name not in CONFIRMATION_RETIRED
+        assert ("two-step" in level) == has_confirmation, f"{name}: level {level!r}"
         assert ("approval" in level) == (name in APPROVAL_TOOLS), f"{name}: level {level!r}"
 
 

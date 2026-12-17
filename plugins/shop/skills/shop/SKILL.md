@@ -39,28 +39,28 @@ the second passes it once the user agrees); **approval** (the store owner taps A
 | `list_custom_orders(status, limit, cursor)` | Custom-order requests, open ones by default | `custom_orders:read` | read |
 | `get_custom_order(request_id)` | One request: brief, latest answer, the store's question or reason, quote | `custom_orders:read` | read |
 | `get_approval(approval_id)` | A change waiting for the owner's Approve, and its outcome (only for the token that asked) | any token with a write scope | read |
-| `create_category(title, active)` | A new category, last (`active: false`: a hidden draft) | `catalog:write` | direct |
-| `update_category(category_id, title, active)` | Rename a category, or show or hide it with its items | `catalog:write` | direct |
+| `create_category(title, active)` | A new category, last (`active: false`: a hidden draft) | `catalog:write` | direct; approval with contact details |
+| `update_category(category_id, title, active)` | Rename a category, or show or hide it with its items | `catalog:write` | direct; approval with contact details |
 | `move_category(category_id, to_index)` | Reorder categories (0 is first) | `catalog:write` | direct |
 | `delete_category(category_id, confirmation)` | Delete an empty category | `catalog:write` | two-step |
-| `create_item(category_id, title, description, price_stars)` | A new item, hidden until published | `catalog:write` + `pricing:write` | direct |
-| `update_item(item_id, version, title, description, price_stars, active)` | Edit text or price; publish or hide | `catalog:write` (+ `pricing:write` for a price) | direct; approval for a deep price cut |
+| `create_item(category_id, title, description, price_stars)` | A new item, hidden until published | `catalog:write` + `pricing:write` | direct; approval with contact details |
+| `update_item(item_id, version, title, description, price_stars, active)` | Edit text or price; publish or hide | `catalog:write` (+ `pricing:write` for a price) | direct; approval for a deep price cut, a raise that leaves a bundle under half, or contact details |
 | `move_item(item_id, to_index)` | Reorder items within their category | `catalog:write` | direct |
 | `delete_item(item_id, confirmation)` | Delete an item, or archive it when orders need it | `catalog:write` | two-step |
-| `add_variant(item_id, label, price_stars)` | A new variant of an item | `catalog:write` + `pricing:write` | direct; approval for a price under half of the cheapest variant on sale |
-| `update_variant(variant_id, version, label, price_stars, note, active)` | Edit a variant, or switch it on or off | `catalog:write` (+ `pricing:write` for a price) | direct; approval for a deep price cut |
-| `create_bundle(category_id, title, price_stars)` | A new bundle | `catalog:write` + `pricing:write` | direct |
+| `add_variant(item_id, label, price_stars)` | A new variant of an item | `catalog:write` + `pricing:write` | direct; approval for a price under half of the cheapest variant on sale, one that leaves a bundle under half, or contact details |
+| `update_variant(variant_id, version, label, price_stars, note, active)` | Edit a variant, or switch it on or off | `catalog:write` (+ `pricing:write` for a price) | direct; approval for a deep price cut, a raise that leaves a bundle under half, or contact details |
+| `create_bundle(category_id, title, price_stars)` | A new bundle | `catalog:write` + `pricing:write` | direct; approval with contact details |
 | `update_bundle(bundle_id, add_item_id, remove_item_id)` | Add or remove one bundle component | `catalog:write` (+ `pricing:write` to add) | direct; approval when an add leaves the bundle under half of what its items sell for apart |
 | `request_product_file(item_id, variant_id)` | The bot asks the owner in Telegram to send the item's file (a new prompt on every call) | `catalog:write` | direct |
-| `set_version_label(item_id, label)` | The version label buyers see on an item ("" clears it) | `catalog:write` | direct |
-| `reprice_items(changes, confirmation)` | Up to 100 price changes at once | `catalog:write` + `pricing:write` | two-step; approval if any is a deep cut |
+| `set_version_label(item_id, label)` | The version label buyers see on an item ("" clears it) | `catalog:write` | direct; approval with contact details |
+| `reprice_items(changes, confirmation)` | Up to 100 price changes at once | `catalog:write` + `pricing:write` | two-step; approval if any is a deep cut, or a raise leaves a bundle under half |
 | `set_membership_price(plan_id, price_stars, confirmation)` | A plan's price for new joins and rejoins | `catalog:write` + `pricing:write` | two-step; approval for a deep price cut |
 | `set_membership_active(plan_id, active, confirmation)` | Switch a plan on or off | `catalog:write` | direct to switch on; two-step to switch off |
 | `create_coupon(code, pct_off, max_uses, per_user_max_uses, expires_at, active)` | A new coupon (`active: false`: a draft) | `coupons:write` | direct; approval for a large coupon |
 | `update_coupon(code, active, max_uses, per_user_max_uses, expires_at, confirmation)` | Switch a coupon on or off; change its limits or expiry | `coupons:write` | direct; two-step to switch off a used coupon; approval to widen a large one |
 | `stage_key_import(item_id, keys_text)` | Dry run of a key import; changes nothing | `inventory:write` | direct |
-| `commit_key_import(item_id, staged_import, enable_key_delivery)` | Import a staged batch of keys | `inventory:write` | direct |
-| `void_keys(item_id, confirmation)` | Withdraw an item's unsold keys | `inventory:write` | two-step |
+| `commit_key_import(item_id, staged_import, enable_key_delivery)` | Import a staged batch of keys; a first import is the owner's | `inventory:write` | direct |
+| `void_keys(item_id, confirmation)` | Withdraw an item's unsold keys | `inventory:write` | approval, always |
 | `release_key_holds(item_id, confirmation)` | Free keys held by unpaid checkouts | `inventory:write` | two-step |
 | `reply_ticket(ticket_id, body)` | Reply to a buyer's ticket | `support:write` | direct; approval with contact details |
 | `close_ticket(ticket_id)` | Close a ticket; the buyer is told | `support:write` | direct |
@@ -115,21 +115,8 @@ yet. The owner gets an Approve card in the store bot's private chat, valid 15 mi
 `id`, `status`, `expires_at` and `reasons`. `get_approval(approval_id)` reports the outcome (`done`: applied,
 with `result`; the other statuses: `references/errors.md`), only to the token that asked. Check it when the
 user says the owner decided, not in a loop; an identical change that still waits answers the same approval,
-so never resend one. What needs approval:
-
-- a price cut to less than half of the reference price: the current price, or the highest price before
-  API price cuts in the last 24 hours (`update_item`, `update_variant`, `reprice_items`,
-  `set_membership_price`; raises are always direct);
-- a new variant priced under half of the cheapest variant on sale, or of the item's price when it has none
-  (`add_variant`);
-- an item added to a bundle that leaves the bundle priced under half of what its items sell for apart
-  (`update_bundle`);
-- a large coupon: `pct_off` 50 or more, unlimited uses, or more than 1,000 uses (`create_coupon`, and
-  `update_coupon` when it widens one);
-- a support reply with contact details: a link, @mention, email address or phone number (`reply_ticket`);
-- contact details in a review response (`respond_review`), a custom-order question or reason
-  (`clarify_custom_order`, `reject_custom_order`), or a review to publish (`publish_review`);
-- every broadcast (`send_broadcast`).
+so never resend one. What needs approval (price cuts and bundles, large coupons, contact details in
+text buyers read, every void and broadcast): `references/approvals.md`.
 
 Never split or reshape a change to avoid a confirmation or an approval.
 

@@ -136,21 +136,25 @@ def test_no_file_teaches_the_retired_approval_required_refusal(path) -> None:
 def test_every_approval_path_is_taught_as_pending_approval() -> None:
     """Each change the store sends to the owner says it answers `pending_approval`, in its own skill."""
     expectations = {
-        "catalog": ("deep cut", "add_variant", "reprice_items"),
+        "catalog": ("deep cut", "add_variant", "reprice_items", "contact details"),
         "coupons": ("large coupon", "send_broadcast"),
         "support": ("contact details",),
         "reviews": ("contact details", "publish_review", "respond_review"),
         "custom-orders": ("contact details", "clarify_custom_order", "reject_custom_order"),
         "memberships": ("deep cut", "set_membership_price"),
+        "stock": ("void",),
     }
     for skill, topics in expectations.items():
         text = " ".join((SKILLS_DIR / skill / "SKILL.md").read_text(encoding="utf-8").split())
         assert text.count("`pending_approval`") >= len(topics), skill
         for topic in topics:
             assert topic in text, (skill, topic)
-    text = " ".join((SKILLS_DIR / "shop" / "SKILL.md").read_text(encoding="utf-8").split())
+    overview = " ".join((SKILLS_DIR / "shop" / "SKILL.md").read_text(encoding="utf-8").split())
+    assert "not an error" in overview and "`references/approvals.md`" in overview
+    text = " ".join((SKILLS_DIR / "shop" / "references" / "approvals.md").read_text(encoding="utf-8").split())
     for needle in ("a new variant priced under half of the cheapest variant on sale",
-                   "every broadcast (`send_broadcast`)", "(`reply_ticket`)", "not an error"):
+                   "every broadcast (`send_broadcast`)", "(`reply_ticket`)", "every void of licence keys (`void_keys`)",
+                   "`set_version_label`", "`owner_import`"):
         assert needle in text, needle
 
 

@@ -5,6 +5,24 @@ All notable changes to this plugin are documented here. The format follows
 
 ## Unreleased
 
+Follows the store's current contract (still API revision 2026-11-16). The tools are unchanged; what some of
+them answer is not.
+
+- **Text buyers read waits for the owner when it holds contact details.** A category's or item's title, a
+  description, a variant's label or note, or a version label with a link, an @mention, an email or a phone
+  number answers `pending_approval`. The catalog skill says so, and tells Claude never to rewrite the text to
+  get past it.
+- **Every licence-key void waits for the owner's Approve** (`void_keys` answers `pending_approval` and no
+  longer asks for a confirmation). The stock skill checks the count with `get_item_stock` first.
+- **Some key imports are the owner's alone.** An item's first keys, and keys holding contact details, answer
+  `owner_import`: the stock skill tells the user the owner imports them in the bot, and never to alter keys
+  to get past it. `enable_key_delivery` is ignored.
+- **Bundles are measured at 24-hour prices**, and a raise that leaves a bundle under half of its items'
+  prices waits for the owner.
+- **A 50-a-day cap on ticket closes and download restores** per token (`references/limits.md`).
+- **What needs approval** moved from the overview skill to `references/approvals.md`, which lists every
+  path, so the overview stays under its size limit.
+
 ## 0.5.0 (2026-12-07)
 
 Clearer setup, safer advice and the privacy facts. The tools and the store's API are unchanged.
