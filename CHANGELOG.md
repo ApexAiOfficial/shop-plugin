@@ -5,6 +5,8 @@ All notable changes to this plugin are documented here. The format follows
 
 ## Unreleased
 
+## 0.6.0 (2026-12-17)
+
 Follows the store's current contract (still API revision 2026-11-16). The tools are unchanged; what some of
 them answer is not.
 

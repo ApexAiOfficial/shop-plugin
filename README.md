@@ -70,7 +70,7 @@ claude plugin install shop@shop-plugin
 
 Or in one step inside a Claude Code session: `/plugin install shop --marketplace ApexAiOfficial/shop-plugin`.
 
-To pin a release: `claude plugin marketplace add ApexAiOfficial/shop-plugin#v0.5.0`.
+To pin a release: `claude plugin marketplace add ApexAiOfficial/shop-plugin#v0.6.0`.
 
 ## Configure
 
@@ -267,7 +267,7 @@ claude plugin uninstall shop@shop-plugin
 claude plugin marketplace remove shop-plugin
 ```
 
-A marketplace added with a release tag (for example `#v0.5.0`) stays on that release when you update it.
+A marketplace added with a release tag (for example `#v0.6.0`) stays on that release when you update it.
 
 To stop access at the source, revoke the token in `/apitoken`: it stops working at once.
 
