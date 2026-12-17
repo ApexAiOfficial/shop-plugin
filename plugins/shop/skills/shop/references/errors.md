@@ -40,7 +40,8 @@ it answers `pending_approval` (see "Approval outcomes" below).
 | `changed` | The store changed between the preview and the confirmation; nothing was applied, and `preview` holds a fresh effect and confirmation (no `preview` when the change now needs the owner's approval) | Show the new effect; confirm only if the user agrees again. Without a `preview`, call again without `confirmation` |
 | `confirmation_invalid` | The confirmation or key stage expired, was already used, belongs to another token, or the arguments differ | Call again without `confirmation` (or stage again) for a fresh preview; show the new effect, and confirm only after the user agrees to it (again, even if they agreed before) |
 | `already_exists` | A coupon with this code and other terms exists | Ask: change it with `update_coupon`, or use another code |
-| `confirm_key_delivery` | The item does not deliver licence keys yet; the stage is still valid | Ask the user; commit again with `enable_key_delivery` true |
+| `owner_import` | Only the store owner can stock these licence keys: the item does not sell keys yet, or keys hold a link, an @mention, an email or a phone number. Nothing was stocked | Tell the user the owner imports them (`/addkeys` in the bot, or the admin app); never alter keys to get past it |
+| `confirm_key_delivery` | A store not yet updated: the item does not deliver licence keys yet; the stage is still valid | Ask the user; commit again with `enable_key_delivery` true |
 | `open_bot_chat_first` | The owner has no private chat with the store bot, so it cannot ask them for the file | The owner opens a private chat with the bot, then try again |
 | `idempotency_in_progress` | The same change is still running | Wait `retry_after` seconds, then retry once |
 | `idempotency_key_reused` | An `Idempotency-Key` sent again with other arguments (REST and SDK clients only) | Use a new key for a new change |

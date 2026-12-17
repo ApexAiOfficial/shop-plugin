@@ -1,0 +1,44 @@
+# What needs the owner's approval
+
+A change on this list answers `pending_approval`: nothing has changed yet, and the store owner taps
+Approve on the card the store bot sends them (the overview skill's Approvals). Never split, reshape or
+rewrite a change to avoid one.
+
+## Prices and bundles
+
+- a price cut to less than half of the reference price: the current price, or the highest price before
+  API price cuts in the last 24 hours (`update_item`, `update_variant`, `reprice_items`,
+  `set_membership_price`);
+- a new variant priced under half of the cheapest variant on sale, or of the item's price when it has none
+  (`add_variant`);
+- an item added to a bundle that leaves the bundle priced under half of what its items sell for apart
+  (`update_bundle`), each item counted at the higher of its price and its reference price;
+- a raise of what buyers pay for an item that leaves a bundle holding it under that half (`update_item`,
+  `reprice_items`, `add_variant`, `update_variant`); other raises are direct.
+
+## Coupons
+
+- a large coupon: `pct_off` 50 or more, unlimited uses, or more than 1,000 uses (`create_coupon`, and
+  `update_coupon` when it widens one).
+
+## Contact details
+
+A link, an @mention, an email address or a phone number in:
+
+- a support reply (`reply_ticket`), a review response (`respond_review`), a custom-order question or reason
+  (`clarify_custom_order`, `reject_custom_order`), or a review to publish (`publish_review`);
+- text buyers read in the catalog: a category's title, an item's or a bundle's title and description, a
+  variant's label or licence note, or a version label (`create_category`, `update_category`,
+  `create_item`, `update_item`, `create_bundle`, `add_variant`, `update_variant`, `set_version_label`).
+  Only the text a call changes is judged.
+
+## Always
+
+- every void of licence keys (`void_keys`): withdrawn keys never sell again;
+- every broadcast (`send_broadcast`).
+
+## Never through the API
+
+Some changes are the owner's alone and answer an error instead of an approval: a first licence-key import
+into an item, and keys holding contact details (`owner_import`; the owner uses `/addkeys` in the bot or the
+admin app). Refunds are never available through the API.

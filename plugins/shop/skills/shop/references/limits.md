@@ -55,6 +55,7 @@ and never retry before.
 | Responses to one review | 5, across tokens |
 | Questions to one custom order's buyer | 3, across tokens |
 | Download restores of one order | 3, across tokens |
+| Ticket closes and download restores | 50 per token, together |
 | Approval requests | 30 per token, 5 pending at a time |
 | Broadcasts | 3 per store, the bot's own included |
 

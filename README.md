@@ -143,7 +143,7 @@ token's scopes and its expiry. `/mcp` shows the `shop` server and its state.
 Each change is one of three kinds. The store decides which, from the change itself:
 
 - **Direct:** one call. Routine edits: a new item, a new description, a raise, publishing, a reply.
-- **Two-step:** deleting items and categories, voiding keys, releasing held keys, switching off a used
+- **Two-step:** deleting items and categories, releasing held keys, switching off a used
   coupon, bulk repricing, changing a membership plan's price or switching a plan off, rejecting or hiding a
   review the rating counts, and asking or rejecting a custom-order buyer. The first call changes nothing and returns the exact effect; Claude shows it to
   you and confirms only after you agree. A confirmation is single use and expires in 5 minutes.
@@ -151,9 +151,13 @@ Each change is one of three kinds. The store decides which, from the change itse
   priced under half of the cheapest one, an item added to a bundle that leaves it under half of what its items
   sell for apart, a coupon of 50% or more or with unlimited or more than 1,000 uses, a membership price cut
   to less than half, a support reply, review response or custom-order question or reason with a link or
-  contact details, publishing a review that holds them, and every broadcast. The store answers `pending_approval`, and the store bot sends
+  contact details, publishing a review that holds them, catalog text (a title, description, variant label or
+  version label) with contact details, a price raise that leaves a bundle under half, every void of
+  licence keys, and every broadcast. The store answers `pending_approval`, and the store bot sends
   the store owner a card in its private chat; nothing happens until the owner taps Approve (within 15
   minutes), and Claude reports the change as waiting until then.
+- **The owner's alone:** the first licence keys of an item that does not sell keys yet, and keys holding
+  contact details. The store refuses them (`owner_import`); the owner imports them in the bot or the admin app.
 
 A create, reply or download restore repeated with identical arguments within 10 minutes answers the first
 result instead of happening twice, and an edit repeated with the same values changes nothing. A file request
