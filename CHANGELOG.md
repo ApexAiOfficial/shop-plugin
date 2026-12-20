@@ -5,6 +5,36 @@ All notable changes to this plugin are documented here. The format follows
 
 ## Unreleased
 
+## 0.7.0
+
+Follows the store's API revision 2026-12-22 (57 tools, from 53). Every new tool only reads; a store on an
+older revision does not list them, and the skills say so.
+
+- **Paid channels and groups.** `list_access_chats` (`catalog:read`) lists the Telegram channels and groups a
+  store sells access to: whether the bot has the rights it needs (`rights_missing`: `invite`, `ban`, `admin`,
+  `chat`, or `public` for a chat anyone can join through its public link), which items and plans sell each,
+  and member counts. The memberships skill explains why a chat cannot be sold and which Telegram commands the
+  owner uses; a plan names its chat in `access_chat_id`.
+- **Orders paid outside Telegram.** `list_outside_orders` and `get_outside_order` (`orders:read`) read the
+  orders a store took on its own web page (TON or xRocket) or that the merchant's site reported, with their
+  status, amount and currency (exact decimal text, never Stars) and the Shop Bot order once the buyer claimed
+  it. `get_outside_payments` (`catalog:read`) reads the setup: whether the page is on, which ways to pay are
+  set up (never a secret) and the outside prices. No tool returns a claim link. The orders skill tells Claude
+  never to write an outside price, the page's link or a way to pay outside Telegram into text buyers see:
+  inside Telegram, Stars are the only checkout.
+- **Sales outside Telegram stay apart.** The sales skill reads `sales_summary`'s new `outside` totals per
+  currency and never adds them to Stars or to another currency. `get_order` names the outside order an order
+  was claimed from (`outside_order_id`).
+- **What the store does for buyers.** `get_store` now sends `store.features` (protected files, referral
+  rewards at checkout, cart reminders); the store-health skill reads it.
+- **Untrusted text.** Telegram chat titles and usernames, and an outside order's `external_id` and
+  `refund_reason`, are listed in `untrusted_fields`; the skills treat them as data.
+- **`tools/live_check.py`** also calls `list_membership_plans`, `list_access_chats` and `get_outside_payments`
+  when the store lists them exactly as the contract defines them.
+- **Tests** check every new result field the skills read, that no outside tool returns a claim link or a
+  secret, that every outside status and chat right is explained, and that the orders skill keeps outside
+  checkout out of buyer text.
+
 ## 0.6.0 (2026-12-17)
 
 Follows the store's current contract (still API revision 2026-11-16). The tools are unchanged; what some of

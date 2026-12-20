@@ -51,6 +51,7 @@ Never paste the token into the chat. Claude Code keeps it in its secure storage,
 - "Restore the downloads for order 1042, then reply to ticket 31 that the download link was reset, and close
   the ticket."
 - "Show the review queue. Publish honest reviews of any rating and reject spam."
+- "Which of my paid channels can't be sold right now, and why?"
 
 ## How changes work
 
@@ -73,7 +74,7 @@ details: the store owner imports those in the bot.
   bearer header. The plugin runs no code on your machine, contacts nothing else and sends no telemetry.
 - **What reaches your AI provider.** Tool results pass through your Claude Code conversation, so they reach
   the AI provider Claude Code uses and stay in your session history: sales and catalog data, ticket text,
-  reviews, custom-order briefs, buyer Telegram ids (only with the `customers:read` scope: a Full or custom
+  reviews, custom-order briefs, paid chats' titles, orders paid outside Telegram, buyer Telegram ids (only with the `customers:read` scope: a Full or custom
   token) and licence keys you import through the chat. For private keys, use `/addkeys` with a file in the
   store bot. A token with fewer scopes shares less.
 - **What your store receives and keeps.** Each tool call Claude makes, with its arguments (a reply's text, an
