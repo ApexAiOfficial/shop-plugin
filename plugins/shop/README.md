@@ -2,10 +2,11 @@
 
 Shop Bot is a Telegram store for digital goods, priced in Telegram Stars, that ApexAi runs for you. With this
 plugin, its merchants run their store from Claude Code in plain language: sales and what needs attention,
-catalog and prices, coupons, licence keys, support tickets, download restores, reviews and custom-order requests.
+catalog, prices and discounts, coupons, licence keys, support tickets, download restores, reviews and
+custom-order requests.
 
-**Claude Code only.** The claude.ai apps (chat and Cowork) load the plugin's skills but not the store's tools:
-your store's address and token come from settings those apps do not ask for.
+**Claude Code only.** The claude.ai apps (chat and Cowork) load the plugin's skills but not the store's tools,
+whose address and token come from settings those apps do not ask for.
 
 ## Requirements
 
@@ -33,9 +34,9 @@ claude plugin install shop@shop-plugin
 
 1. In a private chat with your store bot, send `/apitoken new Claude` and pick what the token may do:
    Read-only (changes nothing), Support (tickets and download restores), Catalog and stock (items, prices,
-   categories, membership plans and keys) or Full (everything, coupons, broadcasts, reviews, custom orders and
-   the staff list included). Pick the smallest that covers the job. The bot shows the token once, with a copy
-   button, and your store's MCP address.
+   discounts, categories, membership plans and keys) or Full (everything, coupons, broadcasts, reviews, custom
+   orders and the staff list included). Pick the smallest that covers the job. The bot shows the token once,
+   with a copy button, and your store's MCP address.
 2. In Claude Code, run `/plugin`, open Shop Bot under Installed, choose Configure options, and enter the
    address and the token. Then run `/reload-plugins`.
 3. Ask: "Check my shop connection."
@@ -48,6 +49,7 @@ Never paste the token into the chat. Claude Code keeps it in its secure storage,
 - "How did sales do in the last 30 days compared with the 30 before? Which items sold best?"
 - "Create a 'Templates' category and add a 'Notion budget template' item for 250 Stars."
 - "Create a coupon SPRING20: 20% off, 200 uses, until the end of the month."
+- "Put my Templates category on 20% off until Sunday."
 - "Restore the downloads for order 1042, then reply to ticket 31 that the download link was reset, and close
   the ticket."
 - "Show the review queue. Publish honest reviews of any rating and reject spam."
@@ -57,12 +59,12 @@ Never paste the token into the chat. Claude Code keeps it in its secure storage,
 
 The token's preset decides what Claude may change, and the store, not the plugin, enforces every rule:
 
-- **Direct:** routine edits such as a new item, a description or a reply happen in one call.
+- **Direct:** routine edits (a new item, a description, a reply) happen in one call.
 - **Two-step:** deletions and other destructive changes first return the exact effect and change nothing.
   Claude shows you that effect and confirms only after you agree.
-- **Approval:** big changes (deep price cuts, large coupons, broadcasts, voiding licence keys, and any text
-  buyers read with contact details) wait until the store owner taps Approve on the card the store bot sends
-  in Telegram. Until then Claude reports them as waiting, never as done.
+- **Approval:** big changes (a price a buyer could reach under half with every discount counted, large coupons,
+  broadcasts, voiding licence keys, text buyers read with contact details) wait until the store owner taps
+  Approve on the store bot's card in Telegram. Until then Claude reports them as waiting, never as done.
 
 Refunds never go through the plugin, and neither do an item's first licence keys or keys holding contact
 details: the store owner imports those in the bot.
@@ -88,10 +90,10 @@ details: the store owner imports those in the bot.
 
 | Symptom | Fix |
 | --- | --- |
-| No shop tools in the session | In Claude Code, run `/plugin`, open Shop Bot under Installed, choose Configure options, then `/reload-plugins`. Outside Claude Code the tools do not load. |
+| No shop tools in the session | In Claude Code, run `/plugin`, open Shop Bot under Installed, choose Configure options, then `/reload-plugins`. |
 | `/mcp` shows `shop` failed with 401 | The token is wrong, expired or revoked. Create a new one with `/apitoken new <name>` and configure it. |
 | `/mcp` shows `shop` failed with 404 or 405 | Wrong address, or the API is off for your store. Use the exact address `/apitoken` prints. |
-| A change waits for approval (`pending_approval`) | Not an error: nothing has changed yet. The store owner taps Approve on the store bot's card within 15 minutes; then ask Claude to check it. |
+| A change waits for approval (`pending_approval`) | Not an error: nothing has changed yet. The store owner taps Approve within 15 minutes; then ask Claude to check it. |
 
 ## Support
 

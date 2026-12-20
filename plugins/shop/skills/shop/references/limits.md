@@ -11,7 +11,7 @@ preset, or switches each scope on or off for a custom one.
 | --- | --- |
 | Read-only | Every read except `customers:read`, `support:read` and `staff:read`: catalog, stock, orders, reports, coupons, reviews and custom orders. Changes nothing |
 | Support | `catalog:read`, `orders:read`, `support:read`, `support:write` and `fulfillment:write`: no buyer ids, coupons, catalog changes, reviews or custom orders |
-| Catalog and stock | Read-only plus `catalog:write`, `pricing:write` and `inventory:write` (items, prices, membership plans, version labels, keys) |
+| Catalog and stock | Read-only plus `catalog:write`, `pricing:write` and `inventory:write` (items, prices, sales and quantity discounts, membership plans, version labels, keys) |
 | Full | Every scope, including `customers:read` (buyer Telegram ids, and `list_orders` with `buyer`), `coupons:write`, `broadcasts:write`, `reviews:write` and `custom_orders:write`; created on Shop Bot 0.15.0 or later, also `staff:read` (the staff list, `list_staff`) |
 
 - Without `customers:read`, buyer ids come back as `null`. Reviews and custom orders never name their buyer,
@@ -25,6 +25,10 @@ preset, or switches each scope on or off for a custom one.
   scopes it was created with, whatever they are (`customers:read`, which covers buyers, never gives the staff
   list), so it never lists `list_staff`; `/apitoken` marks such a Full token "Made before the staff list". The
   owner creates a new Full token, or a custom one with `staff:read`.
+- Sales and quantity discounts came with Shop Bot 0.16.0 (API revision 2026-12-24) and need no new scope: a
+  token with `catalog:read` lists `list_offers` and `get_offer`, and one with `catalog:write` lists
+  `create_offer`, `end_offer` and `set_qty_tiers`, which also need `pricing:write`. A store on an earlier
+  revision lists none of them.
 - A change the store does not offer yet is not listed for any token. When changes through the API are off for
   the store, no change tool is listed at all, whatever the scopes: only reads work, and a new token does not
   help (ApexAi support can say why).
@@ -33,9 +37,10 @@ preset, or switches each scope on or off for a custom one.
 
 Lists return `next_cursor`; pass it back as `cursor` for the next page (with a cursor, `list_orders` keeps
 the first page's filters). `list_orders` returns 25 orders a page and spans at most 92 days, and
-`list_payments` 20 receipts. `list_items`, `list_coupons`, `list_reviews` and `list_custom_orders` take a
-`limit` up to 50; the other lists up to 100. `list_reviews` pages the moderation queue oldest first and the
-other views newest first; `list_custom_orders` pages oldest first.
+`list_payments` 20 receipts. `list_items`, `list_coupons`, `list_offers`, `list_reviews` and
+`list_custom_orders` take a `limit` up to 50; the other lists up to 100. `list_reviews` pages the moderation
+queue oldest first and the other views newest first; `list_custom_orders` pages oldest first; `list_offers`
+pages live and upcoming sales ending soonest first, or every sale newest first.
 
 ## Budgets
 
@@ -67,7 +72,8 @@ and never retry before.
 ## Suspension
 
 While the store is suspended, publishing, switching a membership plan on, creating or widening a coupon,
-and broadcasts answer `store_suspended`; other changes still work.
+a new sale or deeper quantity tiers, and broadcasts answer `store_suspended`; other changes still work,
+ending a sale and clearing or lowering quantity tiers included.
 
 ## Retries
 
