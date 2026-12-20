@@ -33,9 +33,9 @@ claude plugin install shop@shop-plugin
 
 1. In a private chat with your store bot, send `/apitoken new Claude` and pick what the token may do:
    Read-only (changes nothing), Support (tickets and download restores), Catalog and stock (items, prices,
-   categories, membership plans and keys) or Full (everything, coupons, broadcasts, reviews and custom orders
-   included). Pick the smallest that covers the job. The bot shows the token once, with a copy button, and
-   your store's MCP address.
+   categories, membership plans and keys) or Full (everything, coupons, broadcasts, reviews, custom orders and
+   the staff list included). Pick the smallest that covers the job. The bot shows the token once, with a copy
+   button, and your store's MCP address.
 2. In Claude Code, run `/plugin`, open Shop Bot under Installed, choose Configure options, and enter the
    address and the token. Then run `/reload-plugins`.
 3. Ask: "Check my shop connection."
@@ -74,9 +74,9 @@ details: the store owner imports those in the bot.
   bearer header. The plugin runs no code on your machine, contacts nothing else and sends no telemetry.
 - **What reaches your AI provider.** Tool results pass through your Claude Code conversation, so they reach
   the AI provider Claude Code uses and stay in your session history: sales and catalog data, ticket text,
-  reviews, custom-order briefs, paid chats' titles, orders paid outside Telegram, buyer Telegram ids (only with the `customers:read` scope: a Full or custom
-  token) and licence keys you import through the chat. For private keys, use `/addkeys` with a file in the
-  store bot. A token with fewer scopes shares less.
+  reviews, custom-order briefs, paid chats' titles, orders paid outside Telegram, staff first names, buyer
+  Telegram ids (only with `customers:read`: a Full or custom token) and licence keys you import through the
+  chat. For private keys, use `/addkeys` with a file in the store bot. A token with fewer scopes shares less.
 - **What your store receives and keeps.** Each tool call Claude makes, with its arguments (a reply's text, an
   item's details, coupon terms, keys you import), goes to your store, which applies it like a change made in
   Telegram. The store keeps your token only as a hash, a short record of each change for 48 hours, and an

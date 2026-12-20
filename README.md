@@ -10,7 +10,7 @@ the plugin.
 
 | | |
 | --- | --- |
-| Version | 0.7.0 ([changelog](CHANGELOG.md)) |
+| Version | 0.8.0 ([changelog](CHANGELOG.md)) |
 | Status | Reads and changes, with confirmations and Telegram approvals enforced by the store |
 | Stores | ApexAi-operated Shop Bot stores, opened in @ApexAiStores_bot on Telegram |
 | Hosts | Claude Code only: the claude.ai apps (chat and Cowork) load the skills but not the store's tools. Codex and other MCP clients: [docs/other-clients.md](docs/other-clients.md) |
@@ -70,7 +70,7 @@ claude plugin install shop@shop-plugin
 
 Or in one step inside a Claude Code session: `/plugin install shop --marketplace ApexAiOfficial/shop-plugin`.
 
-To pin a release: `claude plugin marketplace add ApexAiOfficial/shop-plugin#v0.7.0`.
+To pin a release: `claude plugin marketplace add ApexAiOfficial/shop-plugin#v0.8.0`.
 
 ## Configure
 
@@ -81,14 +81,16 @@ To pin a release: `claude plugin marketplace add ApexAiOfficial/shop-plugin#v0.7
      catalog (no buyer ids, coupons or catalog changes);
    - **Catalog and stock:** Read-only plus creating, editing, pricing, publishing and deleting items and
      categories, membership plan prices and switches, version labels, and licence-key imports;
-   - **Full:** everything, buyer Telegram ids, coupons, broadcasts, review moderation and custom-order
-     questions and rejections included.
+   - **Full:** everything, buyer Telegram ids, coupons, broadcasts, review moderation, custom-order
+     questions and rejections, and the staff list included.
 
    Refunds are never available through the API, with any token.
 
    Pick the smallest preset that does the job, and an expiry. The bot shows the token once, with a copy
    button, and the store's MCP address. Tokens created before your store took changes through the API stay
-   read-only: create a new one to change anything.
+   read-only: create a new one to change anything. A stored token is never widened: one created before your
+   store had staff roles (Shop Bot 0.15.0, API revision 2026-12-23) cannot read the staff list, even a Full
+   one; create a new Full token for that.
 2. In Claude Code, run `/plugin`, open Shop Bot under Installed, choose Configure options, and enter:
    - **Store MCP address:** the address the bot printed, ending in `/api/merchant/v1/mcp`;
    - **Store API token:** the token. It is a sensitive setting, kept in Claude Code's secure storage, not in
@@ -109,7 +111,7 @@ token's scopes and its expiry. `/mcp` shows the `shop` server and its state.
 | --- | --- |
 | `shop` | What the plugin can do, which tool does what, scopes, levels, limits and error codes |
 | `setup` | Connecting, checking the connection, token presets and problems |
-| `store-health` | What needs attention: payments waiting for an operator, low stock, open tickets; what the store does for buyers |
+| `store-health` | What needs attention: payments waiting for an operator, low stock, open tickets; what the store does for buyers; who works in the store (read only) |
 | `sales` | Revenue, top items, a period compared with the one before |
 | `catalog` | Finding, creating, editing, pricing, publishing, moving and deleting items and categories; variants, bundles, product files, version labels |
 | `memberships` | Membership plans: price changes (new joins only; live members keep their price), switching a plan on or off; paid channels and groups (read only) |
@@ -139,6 +141,8 @@ token's scopes and its expiry. `/mcp` shows the `shop` server and its state.
 - "Raise the VIP membership to 300 Stars a month." / "Set item 12's version label to v2.1."
 - "Which of my paid channels can't be sold right now, and why?" / "List this week's TON orders that are paid
   but not claimed yet."
+- "Who is on my shop's staff, and what role does each have?" (Staff are invited, changed and removed only by
+  the owner, with `/staff` in the store bot.)
 
 ## How changes work
 
@@ -185,6 +189,7 @@ Claude Code names them `mcp__plugin_shop_shop__<tool>`. The store lists only the
 | `list_tickets`, `get_ticket` | `support:read` | read |
 | `list_reviews`, `get_review` | `reviews:read` | read |
 | `list_custom_orders`, `get_custom_order` | `custom_orders:read` | read |
+| `list_staff` | `staff:read` (a Full token created on Shop Bot 0.15.0 or later, or a custom one with it) | read |
 | `create_category`, `update_category`, `move_category`, `move_item`, `request_product_file`, `set_version_label` | `catalog:write` | direct |
 | `update_bundle` | `catalog:write` (and `pricing:write` to add an item) | direct; approval when an add leaves the bundle under half of what its items sell for apart |
 | `create_item`, `create_bundle` | `catalog:write` and `pricing:write` | direct |
@@ -205,12 +210,14 @@ Claude Code names them `mcp__plugin_shop_shop__<tool>`. The store lists only the
 | `clarify_custom_order`, `reject_custom_order` | `custom_orders:write` | two-step; approval with contact details |
 
 The full definitions, with input and output schemas, are in
-[contracts/merchant-mcp-v1.json](contracts/merchant-mcp-v1.json) (API revision 2026-12-22, 57 tools: the reads, paid channels and groups and orders paid outside Telegram
-included, and every change in the tables above, approvals, broadcasts, variants, bundles, file requests,
-repricing, reviews, custom orders, membership plans and version labels included).
-Licence-key text, product files, full charge ids, claim links, secrets and tokens are never returned. Paid
-chats and outside payments are read only: the owner links chats, sets up outside payments and refunds
-outside orders in Telegram. A store on an older API revision does not list the newer tools.
+[contracts/merchant-mcp-v1.json](contracts/merchant-mcp-v1.json) (API revision 2026-12-23, 58 tools: the reads,
+paid channels and groups, orders paid outside Telegram and the staff list included, and every change in the
+tables above, approvals, broadcasts, variants, bundles, file requests, repricing, reviews, custom orders,
+membership plans and version labels included).
+Licence-key text, product files, full charge ids, claim links, secrets, tokens and staff members' Telegram ids
+are never returned. Paid chats, outside payments and staff are read only: the owner links chats, sets up outside
+payments, refunds outside orders and invites, changes or removes staff (`/staff`) in Telegram. A store on an
+older API revision does not list the newer tools.
 
 ## Troubleshooting
 
@@ -221,6 +228,7 @@ outside orders in Telegram. A store on an older API revision does not list the n
 | `/mcp` shows `shop` failed, 404 or 405 | Wrong address, or the API is off for the store | Use the exact address `/apitoken` prints |
 | A tool you expected is missing | The token's preset does not include its scope, or your store does not offer that change yet | If "Check my shop connection" shows the scope, a new token does not help; otherwise create a token with a preset that has it |
 | No review or custom-order tools | The token was created before your store offered them (a stored token is never widened), or it lacks the scope: reading needs `reviews:read` or `custom_orders:read` (Read-only, Catalog and stock and Full created now; never Support), changes need `reviews:write` or `custom_orders:write` (only Full or a custom token) | Create a new token with a preset or custom scopes that have it |
+| No `list_staff` tool | Your store is on an API revision before 2026-12-23 (no staff roles yet), the token was created before your store had staff roles (Shop Bot 0.15.0; a stored token is never widened, even a Full one or one with `customers:read`), or it lacks `staff:read` (only Full, or a custom token, has it) | On an earlier revision a new token does not help; otherwise create a new Full token, or a custom one with `staff:read` |
 | No change tools at all | The token has no write scope (or was created before the store took changes), or changes through the API are off for your store | If the token shows `:write` scopes, ask ApexAi support; otherwise create a Support, Catalog and stock or Full token |
 | A change "waits for approval" (`pending_approval`) | It is a deep price cut (a membership plan's included), a new variant under half of the cheapest, a bundle add that leaves the bundle under half of its items' prices, a large coupon, a text to buyers with contact details (a reply, a review response, a custom-order question or reason, or a review to publish) or a broadcast | The store owner taps Approve on the card the store bot sent; ask Claude to check it afterwards |
 | `daily_cap` | A daily limit is reached | Wait until the time Claude reports |
@@ -244,8 +252,8 @@ The plugin contacts nothing else, and sends no telemetry.
   your Claude Code uses (for example Anthropic): support ticket text with a Support or Full token, review
   text and custom-order briefs and answers with any token that has `reviews:read` or `custom_orders:read`
   (Read-only, Catalog and stock and Full created now, or a custom one), buyer Telegram ids with a Full
-  token, and **licence keys you import through the conversation**; they also stay in your Claude Code
-  session history. For keys that must stay private, use `/addkeys` with a file in the store bot. Reviews and
+  token, staff members' first names with `staff:read` (a Full token created now, or a custom one), and
+  **licence keys you import through the conversation**; they also stay in your Claude Code session history. For keys that must stay private, use `/addkeys` with a file in the store bot. Reviews and
   custom orders never name their buyer. For the least, create a custom token with only the scopes the task
   needs.
 - The store records each token's first use and first change, every change (with the token that made it), and
@@ -271,7 +279,7 @@ claude plugin uninstall shop@shop-plugin
 claude plugin marketplace remove shop-plugin
 ```
 
-A marketplace added with a release tag (for example `#v0.7.0`) stays on that release when you update it.
+A marketplace added with a release tag (for example `#v0.8.0`) stays on that release when you update it.
 
 To stop access at the source, revoke the token in `/apitoken`: it stops working at once.
 
