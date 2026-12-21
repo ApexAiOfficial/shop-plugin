@@ -17,6 +17,10 @@ A store on API revision 2026-12-25 or later (Shop Bot 0.17.0) can give items awa
   it unless the user asks for that change itself.
 - A licence-key item may be free. Each claim takes one key from stock, and a free key item with no key left
   offers buyers a back-in-stock alert instead (stock skill).
+- Before you publish a free item that sells licence keys (`update_item` with `active` true), ask the user once: say
+  how many keys are available (`get_item`'s `stock`), that every claim takes one for good and earns no Stars, and
+  that anyone who opens the store can claim one. Publish it only after they agree. One question covers one item;
+  do not ask again for the same publish.
 - A cut to 0 is measured like any price cut, and it always takes the price under half, so it answers
   `pending_approval`: nothing changes until the owner taps Approve. Never split it into smaller cuts.
   Creating an item at 0 is direct.

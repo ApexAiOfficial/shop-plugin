@@ -11,7 +11,7 @@ preset, or switches each scope on or off for a custom one.
 | --- | --- |
 | Read-only | Every read except `customers:read`, `support:read` and `staff:read`: catalog, stock, orders, reports, coupons, reviews and custom orders. Changes nothing |
 | Support | `catalog:read`, `orders:read`, `support:read`, `support:write` and `fulfillment:write`: no buyer ids, coupons, catalog changes, reviews or custom orders |
-| Catalog and stock | Read-only plus `catalog:write`, `pricing:write` and `inventory:write` (items, prices, sales and quantity discounts, membership plans, version labels, keys) |
+| Catalog and stock | Read-only plus `catalog:write`, `pricing:write` and `inventory:write` (items and their texts in other languages, prices, sales and quantity discounts, membership plans, version labels, keys) |
 | Full | Every scope, including `customers:read` (buyer Telegram ids, and `list_orders` with `buyer`), `coupons:write`, `broadcasts:write`, `reviews:write` and `custom_orders:write`; created on Shop Bot 0.15.0 or later, also `staff:read` (the staff list, `list_staff`) |
 
 - Without `customers:read`, buyer ids come back as `null`. Reviews and custom orders never name their buyer,
@@ -37,6 +37,10 @@ preset, or switches each scope on or off for a custom one.
   the terms in `get_store`, and a token with `catalog:write` lists `update_loyalty`, which also needs
   `pricing:write` (the Catalog and stock and Full presets have both). A store on an earlier revision has no
   `loyalty` in `get_store` and lists no `update_loyalty`.
+- Item texts in more languages came with Shop Bot 0.19.0 (API revision 2026-12-27) and need no new scope: a token
+  with `catalog:read` reads them in `get_item`'s `translations`, and one with `catalog:write` lists
+  `set_item_translation`. A store on an earlier revision sends no `translations` and lists no
+  `set_item_translation`.
 - A change the store does not offer yet is not listed for any token. When changes through the API are off for
   the store, no change tool is listed at all, whatever the scopes: only reads work, and a new token does not
   help (ApexAi support can say why).
@@ -81,8 +85,9 @@ and never retry before.
 
 While the store is suspended, publishing, switching a membership plan on, creating or widening a coupon,
 a new sale or deeper quantity tiers, more generous loyalty points, and broadcasts answer `store_suspended`;
-other changes still work, ending a sale, clearing or lowering quantity tiers and less generous loyalty points
-included. Buyers cannot claim free items, and no back-in-stock notice is sent, until the store is open again.
+other changes still work, translations, ending a sale, clearing or lowering quantity tiers and less generous
+loyalty points included. Buyers cannot claim free items, and no back-in-stock notice is sent, until the store is
+open again.
 
 ## Retries
 
@@ -91,10 +96,10 @@ included. Buyers cannot claim free items, and no back-in-stock notice is sent, u
   that waits for approval answers the same approval. Tell the user the first result stands, and ask how a
   second one should differ; never change their text or numbers yourself to get past it.
 - A confirmed call or a key commit sent again answers its first result (`replayed` true); an edit repeated
-  with the same values answers `noop` (the same review response, the same version label, the same plan
-  price).
-- `request_product_file` is neither: every call sends the owner a new prompt, so never repeat it unless the
-  user asks.
+  with the same values answers `noop` (the same review response, the same version label, the same translation,
+  the same plan price).
+- `request_product_file` is neither: every call sends the owner a new prompt (`sent` true: it went out), so
+  never repeat it unless the user asks.
 - A refused call is not stored: fix the cause and call again.
 
 ## Never returned, and not through the API

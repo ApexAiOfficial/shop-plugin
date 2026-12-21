@@ -8,7 +8,7 @@ import subprocess
 import sys
 
 import pytest
-from conftest import ROOT
+from conftest import EXPECTED_SKILLS, ROOT
 
 #: Hosts a published file may link to: documentation, the project's own homes, and reserved example names.
 LINK_HOSTS = {
@@ -115,6 +115,16 @@ def test_ci_runs_on_github_hosted_runners_only() -> None:
         runners = re.findall(r"runs-on:\s*(.+)", text)
         assert runners and set(runners) == {"ubuntu-latest"}, f"{workflow.name}: {runners}"
         assert "permissions:\n  contents: read" in text, workflow.name
+
+
+def test_ci_looks_for_every_skill() -> None:
+    """CI checks the installed plugin for the skills its ``SKILLS`` list names, and for that many: a new skill that is
+    not on the list, or a count written by hand, fails here first."""
+    text = (ROOT / ".github" / "workflows" / "validate.yml").read_text(encoding="utf-8")
+    [listed] = re.findall(r'^  SKILLS: "([a-z -]+)"$', text, re.M)
+    assert sorted(listed.split()) == EXPECTED_SKILLS
+    assert 'count=$(wc -w <<< "$SKILLS")' in text and r"Skills \(${count}\)" in text
+    assert not re.search(r"Skills \\\(\d", text), "count the list; never write the number"
 
 
 def test_no_secrets_or_local_state_are_tracked() -> None:

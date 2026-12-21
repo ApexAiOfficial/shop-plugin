@@ -8,7 +8,8 @@ rewrite a change to avoid one.
 
 Every price write is measured at the lowest price a buyer could reach: the best offer live or upcoming on an
 item, then its top quantity tier, then the deepest coupon a buyer could use. Offers never stack, a unit never
-falls below 1 Star, and membership plans are never discounted. Changes still waiting for approval count as made.
+falls below 1 Star, and membership plans and members-only items are never discounted. Changes still waiting for
+approval count as made.
 
 - a price cut, so measured, to less than half of the reference price: the current price, or the highest price
   before API price cuts in the last 24 hours (`update_item`, `update_variant`, `reprice_items`), a cut to 0,
@@ -48,10 +49,11 @@ A link, an @mention, an email address or a phone number in:
 
 - a support reply (`reply_ticket`), a review response (`respond_review`), a custom-order question or reason
   (`clarify_custom_order`, `reject_custom_order`), or a review to publish (`publish_review`);
-- text buyers read in the catalog: a category's title, an item's or a bundle's title and description, a
-  variant's label or licence note, or a version label (`create_category`, `update_category`,
-  `create_item`, `update_item`, `create_bundle`, `add_variant`, `update_variant`, `set_version_label`).
-  Only the text a call changes is judged.
+- text buyers read in the catalog: a category's title, an item's or a bundle's title and description, their
+  text in another language, a variant's label or licence note, or a version label (`create_category`,
+  `update_category`, `create_item`, `update_item`, `create_bundle`, `set_item_translation`, `add_variant`,
+  `update_variant`, `set_version_label`). Only the text a call changes is judged: a translation that keeps a
+  link the original has waits too.
 
 ## Always
 
