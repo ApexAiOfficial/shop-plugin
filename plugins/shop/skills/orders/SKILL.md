@@ -24,7 +24,9 @@ tool is available, load the setup skill.
 - `get_order(order_id)` adds `items` (`title`, `quantity`, `unit_price_stars`, plus `list_unit_price_stars`,
   the price of one before a sale or a quantity discount lowered it, and `offer_id`, the sale it was bought at:
   both null when nothing lowered the line), `subtotal_stars`, `coupon_discount_stars` (the coupon comes off the
-  whole order, after the lines), `referral_discount_stars`, `receipts` (`charge` masked, `amount_stars`, `state`),
+  whole order, after the lines), `referral_discount_stars`, `loyalty_points` (the loyalty points the order spent,
+  one Star off each, after every other discount: `total_stars` is after them; 0 for most orders and from an older
+  store; loyalty skill), `receipts` (`charge` masked, `amount_stars`, `state`),
   `key_counts` (`delivered`, `revoked`; never the keys), `grants`, `refundable`, `refunded_at`,
   `refund_reason` and `refund_request` (`in_progress`, `requested_at`, `source`, `reason`).
 - `processing` means Telegram took the Stars and the order is not delivered yet; `pending` means not paid.

@@ -41,12 +41,12 @@ PENDING_TOOLS: dict[str, dict] = {}
 #: table must state it: the tools that also need pricing:write, and those a change can send for the owner's
 #: approval.
 PRICING_TOOLS = {"create_item", "update_item", "add_variant", "update_variant", "create_bundle", "update_bundle",
-                 "reprice_items", "set_membership_price", "create_offer", "end_offer", "set_qty_tiers"}
+                 "reprice_items", "set_membership_price", "create_offer", "end_offer", "set_qty_tiers", "update_loyalty"}
 APPROVAL_TOOLS = {"update_item", "add_variant", "update_variant", "update_bundle", "reprice_items", "create_coupon",
                   "update_coupon", "reply_ticket", "send_broadcast", "publish_review", "respond_review",
                   "clarify_custom_order", "reject_custom_order", "set_membership_price", "create_category",
                   "update_category", "create_item", "create_bundle", "set_version_label", "void_keys",
-                  "create_offer", "set_qty_tiers"}
+                  "create_offer", "set_qty_tiers", "update_loyalty"}
 
 #: Tools whose contract keeps a `confirmation` input that the store no longer asks for: `void_keys` always
 #: answers pending_approval (the owner's Approve replaced the caller's confirmation), so its level is not two-step.
@@ -308,10 +308,13 @@ def test_the_live_check_never_calls_a_tool_the_store_lists_differently() -> None
 OFFER_FIELDS = ["id", "name", "percent_off", "scope", "item_id", "category_id", "starts_at", "ends_at", "ended_at",
                 "status", "units_cap", "units_sold", "units_held", "units_left", "discount_stars"]
 
+#: The loyalty-points terms, as get_store and update_loyalty answer them and the loyalty skill reads them.
+LOYALTY_TERMS = ["enabled", "rate", "max_order_pct", "hold_days"]
+
 #: Result fields the skills tell the agent to read, by tool. A contract update that drops one fails here.
 RESULT_FIELDS = {
     "get_store": ["store", "token", "name", "tier", "scopes", "expires_at", "features", "protected_files",
-                  "referral_rewards_at_checkout", "cart_reminder_after_hours"],
+                  "referral_rewards_at_checkout", "cart_reminder_after_hours", "loyalty", *LOYALTY_TERMS],
     "needs_attention": ["needs_operator", "low_stock", "open_tickets"],
     "list_payments": ["health", "data", "needs_operator", "pending_fulfillment", "unverified",
                       "oldest_open_age_seconds", "reconciler_stale", "order_id", "state", "anomaly_code",
@@ -334,7 +337,7 @@ RESULT_FIELDS = {
                   "charge", "amount_stars", "state", "key_counts", "delivered", "revoked", "grants", "refundable",
                   "refunded_at", "refund_reason", "refund_request", "in_progress", "requested_at", "source",
                   "reason", "title", "quantity", "unit_price_stars", "outside_order_id", "list_unit_price_stars",
-                  "offer_id", "free"],
+                  "offer_id", "free", "loyalty_points"],
     "create_category": [*ENVELOPE, "summary", "details", "id", "expires_at", "title", "is_active"],
     "delete_category": [*ENVELOPE, "summary", "details", "id", "expires_at"],
     "list_coupons": ["data", "next_cursor", "code", "pct_off", "is_active", "max_uses", "per_user_max_uses",
@@ -398,6 +401,7 @@ RESULT_FIELDS = {
     "create_offer": [*ENVELOPE, *OFFER_FIELDS],
     "end_offer": [*ENVELOPE, "id", "status", "ended_at"],
     "set_qty_tiers": [*ENVELOPE, "item_id", "qty_tiers", "min_qty", "percent_off"],
+    "update_loyalty": [*ENVELOPE, *LOYALTY_TERMS],
 }
 
 
@@ -498,11 +502,11 @@ PRESETS = {
     ("Full", 2): _FULL_V2,
     ("Full", 1): _FULL_V1,
 }
-#: How many tools the store lists for each preset (Shop Bot 0.17.0's own tests pin the same counts for Read-only,
+#: How many tools the store lists for each preset (Shop Bot 0.18.0's own tests pin the same counts for Read-only,
 #: Catalog and stock and Full in each scopes version; Support, which has no `inventory:read`, is 20 in every version).
 PRESET_TOOL_COUNTS = {("Read-only", 3): 24, ("Read-only", 2): 24, ("Read-only", 1): 20, ("Support", 3): 20,
-                      ("Catalog and stock", 3): 49, ("Catalog and stock", 2): 49, ("Catalog and stock", 1): 45,
-                      ("Full", 3): 64, ("Full", 2): 63, ("Full", 1): 54}
+                      ("Catalog and stock", 3): 50, ("Catalog and stock", 2): 50, ("Catalog and stock", 1): 46,
+                      ("Full", 3): 65, ("Full", 2): 64, ("Full", 1): 55}
 
 
 def _listed(scopes: tuple[str, ...]) -> set[str]:
@@ -514,10 +518,10 @@ def _listed(scopes: tuple[str, ...]) -> set[str]:
 
 
 def test_each_preset_lists_the_stores_tool_count() -> None:
-    """64 tools for a Full token created now, 63 for one created before the staff list, 54 before reviews and
-    custom orders; Catalog and stock 49 (45 before reviews and custom orders), Read-only 24 (20 before them) and
+    """65 tools for a Full token created now, 64 for one created before the staff list, 55 before reviews and
+    custom orders; Catalog and stock 50 (46 before reviews and custom orders), Read-only 24 (20 before them) and
     Support 20."""
-    assert len(TOOLS) == 64
+    assert len(TOOLS) == 65
     assert [len(set(PRESETS[("Full", version)])) for version in (1, 2, 3)] == [14, 18, 19]
     assert {preset: len(_listed(scopes)) for preset, scopes in PRESETS.items()} == PRESET_TOOL_COUNTS
     assert set(_listed(PRESETS[("Full", 3)])) == set(TOOLS)
@@ -564,14 +568,22 @@ def test_the_offers_come_with_api_revision_2026_12_24() -> None:
 
 
 def test_free_items_and_alerts_come_with_api_revision_2026_12_25() -> None:
-    """Shop Bot 0.17.0 serves free items and the back-in-stock count from API revision 2026-12-25: the contract copy
-    has it, and the README and the 0.10.0 entry name the contract copy's revision and tool count."""
-    assert contract()["api_revision"] == "2026-12-25"
-    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
-    assert f"(API revision {contract()['api_revision']}, {len(TOOLS)} tools" in readme
+    """Shop Bot 0.17.0 serves free items and the back-in-stock count from API revision 2026-12-25: the 0.10.0 entry
+    names that revision and its tool count."""
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     entry = " ".join(changelog[changelog.index("## 0.10.0"):changelog.index("## 0.9.0")].split())
     assert "API revision 2026-12-25" in entry and "Shop Bot 0.17.0" in entry and "64 tools" in entry
+
+
+def test_loyalty_points_come_with_api_revision_2026_12_26() -> None:
+    """Shop Bot 0.18.0 serves loyalty points from API revision 2026-12-26: the contract copy has it, and the README and
+    the 0.11.0 entry name the contract copy's revision and tool count."""
+    assert contract()["api_revision"] == "2026-12-26"
+    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
+    assert f"(API revision {contract()['api_revision']}, {len(TOOLS)} tools" in readme
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    entry = " ".join(changelog[changelog.index("## 0.11.0"):changelog.index("## 0.10.0")].split())
+    assert "API revision 2026-12-26" in entry and "Shop Bot 0.18.0" in entry and "65 tools" in entry
 
 
 OFFER_TOOLS = ("list_offers", "get_offer", "create_offer", "end_offer", "set_qty_tiers")
@@ -650,3 +662,31 @@ def test_the_free_item_and_alert_tools_have_their_scopes_inputs_and_hints() -> N
             assert f'"{field}"' in schema, (tool, field)
     assert '"free"' not in json.dumps(TOOLS["list_items"]["outputSchema"])  # a list row reads price_stars 0
     assert "get_item_stock_alerts" not in _live_check().NO_ARGUMENT_TOOLS  # it needs an item_id
+
+
+def test_the_loyalty_tool_has_its_scopes_inputs_and_hints() -> None:
+    """API revision 2026-12-26 adds one write, `update_loyalty` (`catalog:write`, and its description says
+    `pricing:write` too): four optional terms, each with the store's range. A more generous change waits for the owner
+    and is refused while the store is suspended. `get_store` carries the terms and `get_order` the points an order
+    spent; `list_orders` rows carry none."""
+    assert contract()["scopes"]["update_loyalty"] == "catalog:write"
+    tool = TOOLS["update_loyalty"]
+    assert _inputs("update_loyalty") == ({"enabled", "rate", "max_order_pct", "hold_days"}, set())
+    ranges = {name: [(option.get("minimum"), option.get("maximum")) for option in prop["anyOf"] if option["type"] != "null"]
+              for name, prop in tool["inputSchema"]["properties"].items()}
+    assert ranges == {"enabled": [(None, None)], "rate": [(1, 20)], "max_order_pct": [(1, 50)], "hold_days": [(0, 60)]}
+    hints = tool["annotations"]
+    assert (hints["readOnlyHint"], hints["destructiveHint"], hints["idempotentHint"]) == (False, True, True)
+    description = tool["description"]
+    for needle in ("Needs pricing:write", "One point is one Star off a later order here; points have no cash value",
+                   "a charge never goes below 1 Star", "needs the owner's approval",
+                   "switching on; while on, a higher rate, a larger share, a shorter hold",
+                   "refused while the store is suspended", "points already earned stay"):
+        assert needle in description, needle
+    terms = TOOLS["get_store"]["outputSchema"]["$defs"]["LoyaltyTerms"]
+    assert set(terms["properties"]) == set(terms["required"]) == set(LOYALTY_TERMS)
+    assert "loyalty-points terms" in TOOLS["get_store"]["description"]
+    spent = TOOLS["get_order"]["outputSchema"]["properties"]["loyalty_points"]
+    assert (spent["type"], spent["default"], spent["minimum"]) == ("integer", 0, 0)
+    assert "loyalty_points" not in json.dumps(TOOLS["list_orders"]["outputSchema"])
+    assert "update_loyalty" not in _live_check().NO_ARGUMENT_TOOLS  # a write: the live check never calls it

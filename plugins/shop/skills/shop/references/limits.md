@@ -33,6 +33,10 @@ preset, or switches each scope on or off for a custom one.
   scope: a price of 0 is a price (`pricing:write`), and a token with `inventory:read` lists
   `get_item_stock_alerts`. A store on an earlier revision refuses a price of 0 and lists no
   `get_item_stock_alerts`.
+- Loyalty points came with Shop Bot 0.18.0 (API revision 2026-12-26) and need no new scope: every token reads
+  the terms in `get_store`, and a token with `catalog:write` lists `update_loyalty`, which also needs
+  `pricing:write` (the Catalog and stock and Full presets have both). A store on an earlier revision has no
+  `loyalty` in `get_store` and lists no `update_loyalty`.
 - A change the store does not offer yet is not listed for any token. When changes through the API are off for
   the store, no change tool is listed at all, whatever the scopes: only reads work, and a new token does not
   help (ApexAi support can say why).
@@ -76,9 +80,9 @@ and never retry before.
 ## Suspension
 
 While the store is suspended, publishing, switching a membership plan on, creating or widening a coupon,
-a new sale or deeper quantity tiers, and broadcasts answer `store_suspended`; other changes still work,
-ending a sale and clearing or lowering quantity tiers included. Buyers cannot claim free items, and no
-back-in-stock notice is sent, until the store is open again.
+a new sale or deeper quantity tiers, more generous loyalty points, and broadcasts answer `store_suspended`;
+other changes still work, ending a sale, clearing or lowering quantity tiers and less generous loyalty points
+included. Buyers cannot claim free items, and no back-in-stock notice is sent, until the store is open again.
 
 ## Retries
 

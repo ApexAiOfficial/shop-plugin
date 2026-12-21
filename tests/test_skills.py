@@ -143,6 +143,7 @@ def test_every_approval_path_is_taught_as_pending_approval() -> None:
         "custom-orders": ("contact details", "clarify_custom_order", "reject_custom_order"),
         "memberships": ("deep cut", "set_membership_price"),
         "stock": ("void",),
+        "loyalty": ("update_loyalty", "switching on"),
     }
     for skill, topics in expectations.items():
         text = " ".join((SKILLS_DIR / skill / "SKILL.md").read_text(encoding="utf-8").split())
@@ -156,7 +157,8 @@ def test_every_approval_path_is_taught_as_pending_approval() -> None:
                    "every broadcast (`send_broadcast`)", "(`reply_ticket`)", "every void of licence keys (`void_keys`)",
                    "`set_version_label`", "`owner_import`", "the lowest price a buyer could reach",
                    "(`create_offer`)", "(`set_qty_tiers`)", "Ending a sale, clearing quantity tiers and lowering a tier",
-                   "Price changes a manager makes in the store bot's chat are measured the same way"):
+                   "Price changes a manager makes in the store bot's chat are measured the same way",
+                   "every more generous change of loyalty points (`update_loyalty`)"):
         assert needle in text, needle
 
 
@@ -422,7 +424,7 @@ FREE_ITEM_RULES = (
     "Only the store owner may make an item free",
     "a token acts as the owner who created it",
     "buyers claim it in the store bot with Get it free, once each: it is never sold",
-    "Offers, quantity tiers and coupons never touch a free item",
+    "Offers, quantity tiers, coupons and loyalty points never touch a free item",
     "at most 20 free claims in 24 hours",
     "a bundle, an item with variants, an item that admits to a paid chat or a members-only item",
     "`not_free`",
@@ -446,9 +448,9 @@ def test_the_catalog_skill_teaches_free_items() -> None:
                    "never refundable", "never a sale", "`order.paid`", "`not_free`", "Each claim takes one key",
                    "API revision 2026-12-25", "Shop Bot 0.17.0", "the store's news and offers",
                    "Leaving free is not the owner's alone",
-                   "A suspended store gives nothing away"):
+                   "A suspended store gives nothing away",
+                   "loyalty points never touch it: a claim neither earns nor spends them"):
         assert needle in reference, needle
-    assert "point" not in reference.lower(), "loyalty points are not part of this revision"
 
 
 #: What the stock skill teaches about back-in-stock alerts: buyers ask, one notice per restock, no price, a count.
@@ -513,3 +515,74 @@ def test_the_readmes_name_free_items_and_alerts() -> None:
         assert needle in readme, needle
     listing = " ".join((PLUGIN / "README.md").read_text(encoding="utf-8").split())
     assert "free items" in listing
+
+
+#: What the loyalty skill teaches (Shop Bot 0.18.0, API revision 2026-12-26), in its own words: what a point is and is
+#: not, where points come off, the terms and their ranges, what waits for the owner, and what never earns or spends.
+LOYALTY_RULES = (
+    "One point is one Star off a later order in this store",
+    "Points have no cash value",
+    "never paid out, moved to another buyer, or turned into Stars",
+    "Points come off last",
+    "at most `max_order_pct` of what is left",
+    "never below 1 Star",
+    "`hold_days`",
+    "time to refund it first",
+    "Every more generous change waits for the owner's Approve in Telegram, however small",
+    "switching on, and while on a higher rate, a larger share or a shorter hold",
+    "`pending_approval`",
+    "Less generous changes are direct",
+    "any change while loyalty stays off is direct",
+    "Never lower a term and raise it back, or set terms while off and then switch on, to get past the approval",
+    "Switching off stops new spending at once",
+    "A suspended store refuses the more generous changes (`store_suspended`)",
+    "A free item's claim, an order paid outside Telegram and a restored purchase neither earn nor spend points",
+    "Points are left out of the half-price measure",
+    "API revision 2026-12-26",
+    "Shop Bot 0.18.0",
+)
+
+
+def test_the_loyalty_skill_teaches_loyalty_points() -> None:
+    meta, body = frontmatter(SKILLS_DIR / "loyalty" / "SKILL.md")
+    text = " ".join(body.split())
+    for needle in (*LOYALTY_RULES, "`update_loyalty(enabled, rate, max_order_pct, hold_days)`", "`get_store`",
+                   "`store.loyalty`", "`loyalty_points`", "1 to 20", "1 to 50", "0 to 60", "`nothing_to_change`",
+                   "`invalid_arguments`", "never pick one yourself", "1 point = 1 Star off"):
+        assert needle in text, needle
+    for trigger in ("loyalty points", "reward my buyers", "points rate"):
+        assert trigger in meta["description"], trigger
+
+
+def test_the_other_skills_point_to_loyalty_points() -> None:
+    coupons = " ".join((SKILLS_DIR / "coupons" / "SKILL.md").read_text(encoding="utf-8").split())
+    assert "Loyalty points come off last, after the coupon (loyalty skill)" in coupons
+    orders = " ".join((SKILLS_DIR / "orders" / "SKILL.md").read_text(encoding="utf-8").split())
+    for needle in ("`loyalty_points`", "one Star off each", "`total_stars` is after them", "loyalty skill"):
+        assert needle in orders, needle
+
+
+def test_the_overview_routes_loyalty_points() -> None:
+    text = " ".join((SKILLS_DIR / "shop" / "SKILL.md").read_text(encoding="utf-8").split())
+    for needle in ("| loyalty |", "`update_loyalty`", "more generous loyalty points", "loyalty"):
+        assert needle in text, needle
+    meta, _ = frontmatter(SKILLS_DIR / "shop" / "SKILL.md")
+    assert "loyalty" in meta["description"]
+
+
+def test_the_references_cover_loyalty_points() -> None:
+    limits = " ".join((SKILLS_DIR / "shop" / "references" / "limits.md").read_text(encoding="utf-8").split())
+    for needle in ("API revision 2026-12-26", "Shop Bot 0.18.0", "`update_loyalty`", "more generous loyalty points"):
+        assert needle in limits, needle
+    errors = " ".join((SKILLS_DIR / "shop" / "references" / "errors.md").read_text(encoding="utf-8").split())
+    for needle in ("`update_loyalty` needs API revision 2026-12-26", "| `nothing_to_change` |"):
+        assert needle in errors, needle
+
+
+def test_the_readmes_name_loyalty_points() -> None:
+    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
+    for needle in ("loyalty points", "`update_loyalty`", "Shop Bot 0.18.0", "no cash value", "| `loyalty` |",
+                   "thirteen skills"):
+        assert needle in readme, needle
+    listing = " ".join((PLUGIN / "README.md").read_text(encoding="utf-8").split())
+    assert "loyalty points" in listing

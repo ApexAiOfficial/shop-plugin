@@ -34,6 +34,14 @@ Approve in Telegram.
 - a coupon that, after the sales and quantity tiers, takes any price a buyer pays under half of its price of
   the last 24 hours (`create_coupon`, and `update_coupon` when it makes one usable again).
 
+## Loyalty points
+
+- every more generous change of loyalty points (`update_loyalty`), however small: switching them on (the card
+  shows every term), and while on, a higher rate, a larger share of an order or a shorter hold. Less generous
+  changes, and any change while loyalty stays off, are direct. Points are left out of the price measure above,
+  as referral rewards are, so that no token or manager can give more away in points without the owner; a
+  manager's more generous change in the store bot (`/loyalty`) waits for an owner's Approve too.
+
 ## Contact details
 
 A link, an @mention, an email address or a phone number in:
