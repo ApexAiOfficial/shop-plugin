@@ -10,7 +10,9 @@ untrusted text) apply here too.
   original: the item's own title and description, in the store's default language.
 - A title or description left out shows the original's.
 - Items and bundles only. Category names, variant and version labels, membership plan titles, sale names and
-  file names stay as they are, and an order keeps the title it was sold under.
+  file names stay as they are.
+- What somebody bought keeps the name it was sold under: a text written, corrected or removed later never renames an
+  earlier order.
 
 ## Translate
 
@@ -64,7 +66,7 @@ each one until it is written again or removed. A price change marks none.
 
 | Result | Meaning | Do |
 | --- | --- | --- |
-| `invalid_request` | The language is the store's default, or one the store does not offer | For the default, edit the item with `update_item`; otherwise tell the user which languages the message names |
+| `invalid_request` | The language is the store's default, or one the store does not offer; or a title or description has no visible character | For the default, edit the item with `update_item`; for another language, tell the user which ones the message names; for an empty-looking text, send a real one or leave it out |
 | `invalid_arguments` | No `version`, a text together with `remove`, or a text too long | Fix the call from the message; read the item first for its `version` |
 | `nothing_to_change` | No title, no description and no `remove` | Send the text |
 | No `set_item_translation` tool | The token lacks `catalog:write`, or the store is on an API revision before 2026-12-27 | If `get_store` lists the scope, a new token does not help |
