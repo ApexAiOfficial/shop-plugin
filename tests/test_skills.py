@@ -413,3 +413,103 @@ def test_the_catalog_and_orders_skills_read_the_sale_fields() -> None:
     orders = " ".join((SKILLS_DIR / "orders" / "SKILL.md").read_text(encoding="utf-8").split())
     for needle in ("`list_unit_price_stars`", "`offer_id`", "null when nothing lowered the line"):
         assert needle in orders, needle
+
+
+#: What the catalog skill teaches about free items (Shop Bot 0.17.0, API revision 2026-12-25), in its own words:
+#: who may make one, how buyers get it, what never touches it, the daily cap, and how the store measures a cut to 0.
+FREE_ITEM_RULES = (
+    "A price of 0 makes an item free",
+    "Only the store owner may make an item free",
+    "a token acts as the owner who created it",
+    "buyers claim it in the store bot with Get it free, once each: it is never sold",
+    "Offers, quantity tiers and coupons never touch a free item",
+    "at most 20 free claims in 24 hours",
+    "a bundle, an item with variants, an item that admits to a paid chat or a members-only item",
+    "`not_free`",
+    "A cut to 0 is a deep cut",
+    "`free_requires_news`",
+    "never change the item to get past it",
+)
+
+
+def test_the_catalog_skill_teaches_free_items() -> None:
+    meta, body = frontmatter(SKILLS_DIR / "catalog" / "SKILL.md")
+    text = " ".join(body.split())
+    for needle in (*FREE_ITEM_RULES, "`create_item(category_id, title, description, price_stars, free_requires_news)`",
+                   "`update_item(item_id, version, title, description, price_stars, active, free_requires_news)`",
+                   "`references/free-items.md`", "`free` and `free_requires_news`", "items 0 to 100,000"):
+        assert needle in text, needle
+    assert "free" in meta["description"]
+    reference = " ".join((SKILLS_DIR / "catalog" / "references" / "free-items.md").read_text(encoding="utf-8").split())
+    for needle in ("Only the store owner may make an item free", "once per buyer and item, ever",
+                   "At most 20 free claims per buyer in any 24 hours", "never in a cart", "never sold outside Telegram",
+                   "never refundable", "never a sale", "`order.paid`", "`not_free`", "Each claim takes one key",
+                   "API revision 2026-12-25", "Shop Bot 0.17.0", "the store's news and offers",
+                   "Leaving free is not the owner's alone",
+                   "A suspended store gives nothing away"):
+        assert needle in reference, needle
+    assert "point" not in reference.lower(), "loyalty points are not part of this revision"
+
+
+#: What the stock skill teaches about back-in-stock alerts: buyers ask, one notice per restock, no price, a count.
+BACK_IN_STOCK_RULES = (
+    "`get_item_stock_alerts(item_id)`",
+    "Buyers ask to be told",
+    "🔔 Notify me",
+    "one notice",
+    "names no price",
+    "a count, never who",
+    "Nothing is sent while the store is suspended",
+    "90 days",
+    "API revision 2026-12-25",
+)
+
+
+def test_the_stock_skill_teaches_back_in_stock_alerts() -> None:
+    meta, body = frontmatter(SKILLS_DIR / "stock" / "SKILL.md")
+    text = " ".join(body.split())
+    for needle in BACK_IN_STOCK_RULES:
+        assert needle in text, needle
+    assert "back in stock" in meta["description"]
+    assert "A free key item takes one key per claim" in text
+
+
+def test_the_orders_and_sales_skills_read_free_claims() -> None:
+    orders = " ".join((SKILLS_DIR / "orders" / "SKILL.md").read_text(encoding="utf-8").split())
+    for needle in ("`free` true", "a free item claimed in the store bot", "no Stars were paid", "it is no sale",
+                   "never refundable"):
+        assert needle in orders, needle
+    sales = " ".join((SKILLS_DIR / "sales" / "SKILL.md").read_text(encoding="utf-8").split())
+    for needle in ("A free item's claim is never a sale", "`sales_summary` counts none", "`free` true"):
+        assert needle in sales, needle
+
+
+def test_the_coupons_skill_says_a_free_item_takes_no_discount() -> None:
+    text = " ".join((SKILLS_DIR / "coupons" / "SKILL.md").read_text(encoding="utf-8").split())
+    assert "A free item (price 0) takes no sale, quantity tier or coupon" in text
+
+
+def test_the_overview_routes_free_items_and_alerts() -> None:
+    text = " ".join((SKILLS_DIR / "shop" / "SKILL.md").read_text(encoding="utf-8").split())
+    for needle in ("free items", "back-in-stock alerts", "price 0", "`get_item_stock_alerts`",
+                   "a count, never who"):
+        assert needle in text, needle
+
+
+def test_the_references_cover_free_items_and_alerts() -> None:
+    limits = " ".join((SKILLS_DIR / "shop" / "references" / "limits.md").read_text(encoding="utf-8").split())
+    for needle in ("API revision 2026-12-25", "Shop Bot 0.17.0", "`get_item_stock_alerts`", "a price of 0"):
+        assert needle in limits, needle
+    errors = " ".join((SKILLS_DIR / "shop" / "references" / "errors.md").read_text(encoding="utf-8").split())
+    for needle in ("| `not_free` |", "`get_item_stock_alerts` needs API revision 2026-12-25"):
+        assert needle in errors, needle
+    approvals = " ".join((SKILLS_DIR / "shop" / "references" / "approvals.md").read_text(encoding="utf-8").split())
+    assert "a cut to 0, which makes the item free, included" in approvals
+
+
+def test_the_readmes_name_free_items_and_alerts() -> None:
+    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
+    for needle in ("free items", "back-in-stock", "`get_item_stock_alerts`", "`not_free`", "Shop Bot 0.17.0"):
+        assert needle in readme, needle
+    listing = " ".join((PLUGIN / "README.md").read_text(encoding="utf-8").split())
+    assert "free items" in listing

@@ -2,7 +2,7 @@
 
 Shop Bot is a Telegram store for digital goods, priced in Telegram Stars, that ApexAi runs for you. With this
 plugin, its merchants run their store from Claude Code in plain language: sales and what needs attention,
-catalog, prices and discounts, coupons, licence keys, support tickets, download restores, reviews and
+catalog, prices and discounts, free items, coupons, licence keys, support tickets, download restores, reviews and
 custom-order requests.
 
 **Claude Code only.** The claude.ai apps (chat and Cowork) load the plugin's skills but not the store's tools,

@@ -1,8 +1,9 @@
 # Shop Bot plugin for Claude Code
 
 Run your [Shop Bot](https://apexaiofficial.com) store in plain language: ask how sales are going and what needs
-attention, then add and price products, publish or hide them, run timed sales and quantity discounts, create
-coupons, import licence keys, answer support tickets and restore a buyer's downloads. The plugin connects Claude
+attention, then add and price products (or give them away free), publish or hide them, run timed sales and
+quantity discounts, create coupons, import licence keys, see who waits for a restock, answer support tickets and
+restore a buyer's downloads. The plugin connects Claude
 Code to your store's own MCP server with an API token you create in Telegram. The token decides what Claude may
 change; deletions and other destructive changes take a second, confirmed call, and big ones (a price a buyer could
 reach under half, large coupons, replies with contact details, broadcasts) wait until you tap Approve in Telegram.
@@ -10,7 +11,7 @@ Refunds never go through the plugin.
 
 | | |
 | --- | --- |
-| Version | 0.9.0 ([changelog](CHANGELOG.md)) |
+| Version | 0.10.0 ([changelog](CHANGELOG.md)) |
 | Status | Reads and changes, with confirmations and Telegram approvals enforced by the store |
 | Stores | ApexAi-operated Shop Bot stores, opened in @ApexAiStores_bot on Telegram |
 | Hosts | Claude Code only: the claude.ai apps (chat and Cowork) load the skills but not the store's tools. Codex and other MCP clients: [docs/other-clients.md](docs/other-clients.md) |
@@ -70,7 +71,7 @@ claude plugin install shop@shop-plugin
 
 Or in one step inside a Claude Code session: `/plugin install shop --marketplace ApexAiOfficial/shop-plugin`.
 
-To pin a release: `claude plugin marketplace add ApexAiOfficial/shop-plugin#v0.9.0`.
+To pin a release: `claude plugin marketplace add ApexAiOfficial/shop-plugin#v0.10.0`.
 
 ## Configure
 
@@ -80,7 +81,7 @@ To pin a release: `claude plugin marketplace add ApexAiOfficial/shop-plugin#v0.9
    - **Support:** reply to and close support tickets, restore an order's downloads, read orders and the
      catalog (no buyer ids, coupons or catalog changes);
    - **Catalog and stock:** Read-only plus creating, editing, pricing, publishing and deleting items and
-     categories, timed sales and quantity discounts, membership plan prices and switches, version labels, and
+     categories, free items, timed sales and quantity discounts, membership plan prices and switches, version labels, and
      licence-key imports;
    - **Full:** everything, buyer Telegram ids, coupons, broadcasts, review moderation, custom-order
      questions and rejections, and the staff list included.
@@ -114,10 +115,10 @@ token's scopes and its expiry. `/mcp` shows the `shop` server and its state.
 | `setup` | Connecting, checking the connection, token presets and problems |
 | `store-health` | What needs attention: payments waiting for an operator, low stock, open tickets; what the store does for buyers; who works in the store (read only) |
 | `sales` | Revenue, top items, a period compared with the one before |
-| `catalog` | Finding, creating, editing, pricing, publishing, moving and deleting items and categories; variants, bundles, product files, version labels |
+| `catalog` | Finding, creating, editing, pricing, publishing, moving and deleting items and categories; free items, variants, bundles, product files, version labels |
 | `memberships` | Membership plans: price changes (new joins only; live members keep their price), switching a plan on or off; paid channels and groups (read only) |
 | `coupons` | Listing, creating and changing coupons; timed sales and quantity discounts; broadcasts to buyers |
-| `stock` | Licence-key counts, key imports (staged, then committed), voiding unsold keys, releasing held keys |
+| `stock` | Licence-key counts, key imports (staged, then committed), voiding unsold keys, releasing held keys; how many buyers wait for a back-in-stock notice |
 | `orders` | One order, a buyer's orders, open Stars receipts, a refund's state; orders paid outside Telegram (read only) |
 | `support` | Open tickets, replies and closing, restoring an order's downloads |
 | `reviews` | The review moderation queue, publishing, rejecting or hiding reviews by your rules, responding to buyers |
@@ -143,6 +144,8 @@ token's scopes and its expiry. `/mcp` shows the `shop` server and its state.
 - "Ask the buyer of custom order 7 which file format they need." (Claude shows the question and what the
   buyer will be told, and sends it only after you agree.)
 - "Raise the VIP membership to 300 Stars a month." / "Set item 12's version label to v2.1."
+- "Make the 'Starter guide' free for buyers who turn on my news." (Cutting a price to 0 waits for your Approve
+  in Telegram, like any deep cut.) / "How many buyers wait for item 12 to be back in stock?"
 - "Which of my paid channels can't be sold right now, and why?" / "List this week's TON orders that are paid
   but not claimed yet."
 - "Who is on my shop's staff, and what role does each have?" (Staff are invited, changed and removed only by
@@ -160,9 +163,9 @@ Each change is one of three kinds. The store decides which, from the change itse
   you and confirms only after you agree. A confirmation is single use and expires in 5 minutes.
 - **Approval:** a price write that lets a buyer reach under half of the price of the last 24 hours, measured at
   the lowest price a buyer could reach (the best sale, then the item's top quantity tier, then the deepest
-  coupon): a price cut (an item, a variant or a bulk reprice), a new sale, deeper quantity tiers or a coupon; a
-  new variant priced under half of the cheapest one, an item added to a bundle that leaves it under half of what
-  its items sell for apart, a coupon of 50% or more or with unlimited or more than 1,000 uses, a membership price
+  coupon): a price cut (an item, a variant or a bulk reprice; a cut to 0 included), a new sale, deeper quantity
+  tiers or a coupon; a new variant priced under half of the cheapest one, an item added to a bundle that leaves it
+  under half of what its items sell for apart, a coupon of 50% or more or with unlimited or more than 1,000 uses, a membership price
   cut to less than half, a support reply, review response or custom-order question or reason with a link or
   contact details, publishing a review that holds them, catalog text (a title, description, variant label or
   version label) with contact details, a price raise that leaves a bundle under half, every void of licence keys,
@@ -176,6 +179,14 @@ Each change is one of three kinds. The store decides which, from the change itse
 Sales never stack: the best live one applies, an item's quantity tier comes off after it, and a coupon comes off
 the whole order; a unit never falls below 1 Star, and membership plans and orders paid outside Telegram are
 never discounted. A suspended store refuses a new sale and deeper tiers, as it refuses new coupons.
+
+**Free items** (Shop Bot 0.17.0): a price of 0 makes an item free. Buyers claim it in the store bot with Get it
+free, once each and at most 20 claims in 24 hours; it is never sold, never refundable and never a sale in your
+reports, and sales, quantity tiers and coupons never touch it. Only the store owner may make an item free: a token
+acts as the owner who created it. A bundle, an item with variants, one that admits to a paid chat and a
+members-only one cannot be free (`not_free`). When an item runs out, buyers can ask the bot to tell them when it is
+back; each gets one notice, which names no price, and `get_item_stock_alerts` reads how many wait: a count, never
+who.
 
 A create, reply or download restore repeated with identical arguments within 10 minutes answers the first
 result instead of happening twice, and an edit repeated with the same values changes nothing. A file request
@@ -196,7 +207,7 @@ Claude Code names them `mcp__plugin_shop_shop__<tool>`. The store lists only the
 | `needs_attention`, `sales_summary` | `reports:read` | read |
 | `list_orders`, `get_order`, `list_payments`, `list_outside_orders`, `get_outside_order` | `orders:read` (buyer ids and the buyer filter also need `customers:read`) | read |
 | `list_categories`, `list_items`, `get_item`, `list_membership_plans`, `list_access_chats`, `get_outside_payments`, `list_offers`, `get_offer` | `catalog:read` | read |
-| `list_stock`, `get_item_stock` | `inventory:read` | read |
+| `list_stock`, `get_item_stock`, `get_item_stock_alerts` | `inventory:read` | read |
 | `list_coupons` | `coupons:read` | read |
 | `list_tickets`, `get_ticket` | `support:read` | read |
 | `list_reviews`, `get_review` | `reviews:read` | read |
@@ -224,8 +235,9 @@ Claude Code names them `mcp__plugin_shop_shop__<tool>`. The store lists only the
 | `clarify_custom_order`, `reject_custom_order` | `custom_orders:write` | two-step; approval with contact details |
 
 The full definitions, with input and output schemas, are in
-[contracts/merchant-mcp-v1.json](contracts/merchant-mcp-v1.json) (API revision 2026-12-24, 63 tools: the reads,
-paid channels and groups, orders paid outside Telegram, the staff list and timed sales included, and every change
+[contracts/merchant-mcp-v1.json](contracts/merchant-mcp-v1.json) (API revision 2026-12-25, 64 tools: the reads,
+paid channels and groups, orders paid outside Telegram, the staff list, timed sales and the back-in-stock count
+included, and every change
 in the tables above, approvals, broadcasts, variants, bundles, file requests, repricing, sales and quantity
 discounts, reviews, custom orders, membership plans and version labels included).
 Licence-key text, product files, full charge ids, claim links, secrets, tokens and staff members' Telegram ids
@@ -245,6 +257,7 @@ older API revision does not list the newer tools.
 | No `list_staff` tool | Your store is on an API revision before 2026-12-23 (no staff roles yet), the token was created before your store had staff roles (Shop Bot 0.15.0; a stored token is never widened, even a Full one or one with `customers:read`), or it lacks `staff:read` (only Full, or a custom token, has it) | On an earlier revision a new token does not help; otherwise create a new Full token, or a custom one with `staff:read` |
 | No change tools at all | The token has no write scope (or was created before the store took changes), or changes through the API are off for your store | If the token shows `:write` scopes, ask ApexAi support; otherwise create a Support, Catalog and stock or Full token |
 | No sale or quantity discount tools | Your store is on an API revision before 2026-12-24 (Shop Bot 0.16.0), or the token lacks `catalog:read` (`list_offers`, `get_offer`) or `catalog:write` (`create_offer`, `end_offer`, `set_qty_tiers`, which also need `pricing:write`) | On an earlier revision a new token does not help; otherwise create a Catalog and stock or Full token |
+| A price of 0 is refused, or no back-in-stock count | Your store is on an API revision before 2026-12-25 (Shop Bot 0.17.0); or the item cannot be free (`not_free`: a bundle, variants, a paid chat or members-only); or the token lacks `pricing:write` (a price) or `inventory:read` (`get_item_stock_alerts`) | On an earlier revision a new token does not help; `not_free` says why the item cannot be free |
 | `store_suspended` | The store is suspended | Publishing, switching a membership plan on, creating or widening coupons, a new sale, deeper quantity tiers and broadcasts wait until it is back; other changes, ending a sale included, still work |
 | A change "waits for approval" (`pending_approval`) | It is a price a buyer could reach under half (a cut, a new sale, deeper quantity tiers or a coupon, every discount counted; a membership plan's cut included), a new variant under half of the cheapest, a bundle add that leaves the bundle under half of its items' prices, a large coupon, a text to buyers with contact details (a reply, a review response, a custom-order question or reason, or a review to publish) or a broadcast | The store owner taps Approve on the card the store bot sent; ask Claude to check it afterwards |
 | `daily_cap` | A daily limit is reached | Wait until the time Claude reports |
@@ -295,7 +308,7 @@ claude plugin uninstall shop@shop-plugin
 claude plugin marketplace remove shop-plugin
 ```
 
-A marketplace added with a release tag (for example `#v0.9.0`) stays on that release when you update it.
+A marketplace added with a release tag (for example `#v0.10.0`) stays on that release when you update it.
 
 To stop access at the source, revoke the token in `/apitoken`: it stops working at once.
 
