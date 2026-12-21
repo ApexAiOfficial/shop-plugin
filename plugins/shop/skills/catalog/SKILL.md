@@ -86,7 +86,8 @@ Text with contact details (a link, @mention, email or phone number) answers `pen
 
 - A price of 0 makes an item free: buyers claim it in the store bot with Get it free, once each: it is never
   sold. Only the store owner may make an item free (a token acts as the owner who created it).
-- Offers, quantity tiers and coupons never touch a free item; a buyer makes at most 20 free claims in 24 hours.
+- Offers, quantity tiers, coupons and loyalty points never touch a free item; a buyer makes at most 20 free
+  claims in 24 hours.
 - `not_free`: a bundle, an item with variants, an item that admits to a paid chat or a members-only item
   cannot be free. Report the message; never change the item to get past it.
 - A cut to 0 is a deep cut (`pending_approval`).

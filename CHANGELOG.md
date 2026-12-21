@@ -5,6 +5,43 @@ All notable changes to this plugin are documented here. The format follows
 
 ## Unreleased
 
+## 0.11.0
+
+Follows the store's loyalty points (Shop Bot 0.18.0, API revision 2026-12-26): 65 tools, from 64. A store on an
+earlier revision has no loyalty terms in `get_store` and lists no `update_loyalty`, and the skills say so.
+
+- **Loyalty points.** Buyers earn points on every order they pay in Stars and spend them on a later order: one
+  point is one Star off, and points have no cash value. `update_loyalty` (`catalog:write`, and `pricing:write`
+  too) switches them on or off and changes the rate (1 to 20 points per 100 Stars), the most of an order they may
+  take off (1 to 50 percent) and the hold before they can be spent (0 to 60 days); null leaves a term as it is.
+  Every more generous change (switching on; while on, a higher rate, a larger share or a shorter hold) waits for
+  the owner's Approve in Telegram, however small; less generous changes, and any change while loyalty stays off,
+  are direct; a suspended store refuses the more generous ones. The new loyalty skill teaches it: what points
+  are and are not, that they come off last, after every other discount, at most the store's share and never
+  below 1 Star, the hold, what never earns or spends them (a free item, an order paid outside Telegram, a
+  restored purchase), and never to lower a term and raise it back, or set terms while off and then switch on,
+  to get past the approval.
+- **Reads.** `get_store` carries the terms (`store.loyalty`) and `get_order` the points an order spent
+  (`loyalty_points`, 0 for most orders; `total_stars` is after them). The orders skill reads the points, the
+  store-health skill points to the terms, the coupons skill says points come off last, after the coupon, and the
+  catalog skill and `references/free-items.md` say loyalty points never touch a free item.
+- **The overview** lists `update_loyalty` (direct; approval when more generous) and routes loyalty points to
+  the new skill; to stay under its word limit, a few of its table cells and sentences are shorter, with nothing
+  dropped that the references do not hold.
+- **No new scope.** A token created now lists Full 65 tools (64 for a Full token created before the staff list,
+  55 before reviews and custom orders), Catalog and stock 50 (46 before reviews and custom orders), Read-only 24
+  (20 before them) and Support 20 (it has no `catalog:write`).
+- **References.** Every more generous change of loyalty points in `references/approvals.md`, the revision and
+  what a suspended store holds back in `references/limits.md`, and the revision `update_loyalty` needs and the
+  suspension row in `references/errors.md`.
+- **The contract copy** moves to API revision 2026-12-26 and adds the tool and the fields; `contracts/MANIFEST.json`
+  is synced with `tools/sync_contract.py`. `tools/live_check.py` is unchanged: the new tool is a write.
+- **Tests** pin the new tool's scope, inputs and their ranges, hints and description, the terms on `get_store`
+  and the points on `get_order` (never on `list_orders` rows), the tool count of each preset in every scopes
+  version, the result fields the skills read, the loyalty rules in the new skill, the other skills, the
+  references and both READMEs, the README's version and release pins, and the contract's revision, 2026-12-26,
+  which the README and this entry name.
+
 ## 0.10.0
 
 Follows the store's free items and back-in-stock alerts (Shop Bot 0.17.0, API revision 2026-12-25): 64 tools,

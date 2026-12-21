@@ -35,7 +35,8 @@ A store on API revision 2026-12-25 or later (Shop Bot 0.17.0) can give items awa
 - A free item is never in a cart, never a gift and never sold outside Telegram (the store's outside page
   leaves it out while it is free).
 - Offers and quantity tiers never touch a free item (`get_item` reads `offer` null and no tiers), and a
-  coupon never applies, since a free item is never in a cart. A claim takes no unit of an offer's cap.
+  coupon never applies, since a free item is never in a cart. A claim takes no unit of an offer's cap. From
+  Shop Bot 0.18.0, loyalty points never touch it: a claim neither earns nor spends them (loyalty skill).
 - A suspended store gives nothing away: claims wait until the store is open again.
 
 ## Orders, sales and refunds

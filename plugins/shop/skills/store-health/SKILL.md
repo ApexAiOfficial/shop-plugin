@@ -34,7 +34,8 @@ API revision 2026-12-22 or later; an older store has none) says whether product 
 (`protected_files`: buyers cannot forward or save them), whether buyers may spend referral rewards at
 checkout (`referral_rewards_at_checkout`), and after how many hours a forgotten cart is recalled once
 (`cart_reminder_after_hours`, 0: never). These come from the store's hosting settings: ApexAi support
-changes them, not a tool.
+changes them, not a tool. `store.loyalty` holds the loyalty-points terms (API revision 2026-12-26), which the
+loyalty skill reads and changes.
 
 ## Who works in the store
 

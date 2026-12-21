@@ -62,8 +62,8 @@ older store lists none of these tools.
 How a buyer's price is made:
 
 - Offers never stack: the best live one applies (the highest percent, then the one ending soonest, then the
-  oldest). The item's quantity tier comes off after it, then the coupon comes off the whole order. Whatever
-  comes off, a unit never falls below 1 Star.
+  oldest). The item's quantity tier comes off after it, then the coupon comes off the whole order. Loyalty
+  points come off last, after the coupon (loyalty skill). Whatever comes off, a unit never falls below 1 Star.
 - Membership plans and orders paid outside Telegram are never discounted, and neither are members-only items.
   A free item (price 0) takes no sale, quantity tier or coupon: it stays free (catalog skill).
 

@@ -6,7 +6,7 @@
     "email": "support@apexaiofficial.com"
   },
   "metadata": {
-    "description": "Shop Bot for Claude Code: run your Telegram store's catalog, prices, membership plans, coupons, licence-key stock, orders, support tickets, reviews and custom orders through its MCP server"
+    "description": "Shop Bot for Claude Code: run your Telegram store's catalog, prices, loyalty points, membership plans, coupons, licence-key stock, orders, support tickets, reviews and custom orders through its MCP server"
   },
   "plugins": [
     {
