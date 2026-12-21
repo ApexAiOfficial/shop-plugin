@@ -5,6 +5,34 @@ All notable changes to this plugin are documented here. The format follows
 
 ## Unreleased
 
+## 0.8.0
+
+Follows the store's staff roles (Shop Bot 0.15.0, API revision 2026-12-23): 58 tools, from 57. The new tool
+only reads, and a store on an earlier revision does not list it.
+
+- **Who works in the store.** `list_staff` (`staff:read`) lists each staff member's role (`manager`, `support`
+  or `fulfilment`), the first name they gave Telegram and when they joined: never a Telegram id, never the
+  owners. The store-health skill reads it, quotes names as untrusted data (they are listed in
+  `untrusted_fields`), and says staff are invited, changed and removed only by the store owner, with `/staff` in
+  the store bot's private chat: no tool changes staff.
+- **A new scope, `staff:read`, for new tokens only.** It comes with the store's scopes version 3: a Full token
+  created on Shop Bot 0.15.0 or later holds it, and a custom token when the owner switches it on. A token
+  created before keeps exactly the scopes it was created with (a Full one, or one with `customers:read`,
+  included), so the store never lists `list_staff` for it; the skills and the README say to create a new Full
+  token. With the new scope the tool counts per preset are: Full 58 (57 for a Full token created before 0.15.0,
+  48 before reviews and custom orders), Catalog and stock 43, Read-only 21, Support 18.
+- **Presets.** `references/limits.md` gives `staff:read` to Full only, and the Read-only row names it among the
+  reads it leaves out. The setup skill, the errors reference (a client calling an unlisted tool gets JSON-RPC
+  -32602) and the README's tools, troubleshooting and privacy sections say the same.
+- **The contract copy** moves to API revision 2026-12-23 and adds `list_staff` and its scope;
+  `contracts/MANIFEST.json` is synced with `tools/sync_contract.py`.
+- **`tools/live_check.py`** also calls `list_staff` when the store lists it exactly as the contract defines it
+  (only for a token with `staff:read`).
+- **Tests** pin the tool count of each preset against the contract, that only a Full token created now lists
+  `list_staff` and that no tool changes staff, the result fields the skill reads, and the skill's statements on
+  the scope, older tokens, untrusted names and `/staff`, and the contract's revision, 2026-12-23, which the
+  README and this entry name.
+
 ## 0.7.0
 
 Follows the store's API revision 2026-12-22 (57 tools, from 53). Every new tool only reads; a store on an
