@@ -34,7 +34,7 @@ acknowledge reports within a few days.
 
 These are properties of the store, which ApexAi operates, not of this plugin: tokens are scoped and expire, any
 admin can revoke one at once, the store lists only the tools a token's scopes allow, and it never returns
-licence-key text, product files or full charge ids. For changes, the store issues single-use confirmations bound
+licence-key text, product files, full charge ids or staff members' Telegram ids. For changes, the store issues single-use confirmations bound
 to the token, the tool and the arguments; sends deep price cuts (a new variant priced under half of the cheapest
 included, and membership plan prices), large coupons, texts to buyers with contact details (ticket replies,
 review responses, custom-order questions and reasons, and reviews to publish) and broadcasts to the owner's Approve in Telegram (the

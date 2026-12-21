@@ -32,9 +32,10 @@ claude plugin validate --strict ./plugins/shop
 ## Check a real store
 
 `tools/live_check.py` connects to a store with a token, compares the store's tool list with the contract, and calls
-the read tools that need no argument (`NO_ARGUMENT_TOOLS`: eight, among them `list_access_chats` and
-`get_outside_payments`) that the store lists exactly as the contract defines them. A store on an older API revision
-does not list the newer tools, so fewer are called. It never calls a tool that changes the store, whatever the
+the read tools that need no argument (`NO_ARGUMENT_TOOLS`: nine, among them `list_access_chats`,
+`get_outside_payments` and `list_staff`) that the store lists exactly as the contract defines them. A store on an
+older API revision does not list the newer tools, and a token lists only the tools its scopes allow (`list_staff`
+only with `staff:read`), so fewer may be called. It never calls a tool that changes the store, whatever the
 token's scopes:
 
 ```bash

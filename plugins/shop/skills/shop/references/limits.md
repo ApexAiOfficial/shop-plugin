@@ -9,10 +9,10 @@ preset, or switches each scope on or off for a custom one.
 
 | Preset | Scopes |
 | --- | --- |
-| Read-only | Every read except `customers:read` and `support:read`: catalog, stock, orders, reports, coupons, reviews and custom orders. Changes nothing |
+| Read-only | Every read except `customers:read`, `support:read` and `staff:read`: catalog, stock, orders, reports, coupons, reviews and custom orders. Changes nothing |
 | Support | `catalog:read`, `orders:read`, `support:read`, `support:write` and `fulfillment:write`: no buyer ids, coupons, catalog changes, reviews or custom orders |
 | Catalog and stock | Read-only plus `catalog:write`, `pricing:write` and `inventory:write` (items, prices, membership plans, version labels, keys) |
-| Full | Every scope, including `customers:read` (buyer Telegram ids, and `list_orders` with `buyer`), `coupons:write`, `broadcasts:write`, `reviews:write` and `custom_orders:write` |
+| Full | Every scope, including `customers:read` (buyer Telegram ids, and `list_orders` with `buyer`), `coupons:write`, `broadcasts:write`, `reviews:write` and `custom_orders:write`; created on Shop Bot 0.15.0 or later, also `staff:read` (the staff list, `list_staff`) |
 
 - Without `customers:read`, buyer ids come back as `null`. Reviews and custom orders never name their buyer,
   whatever the scopes.
@@ -20,6 +20,11 @@ preset, or switches each scope on or off for a custom one.
   write scope. A Full, Read-only or Catalog and stock token created before reviews and custom orders has none
   of their scopes (`/apitoken` says so), but it does get the membership plan and version label tools, which
   need only catalog scopes. For anything it lacks, the owner creates a new token.
+- `staff:read` came with Shop Bot 0.15.0 (API revision 2026-12-23, the store's scopes version 3), for the
+  staff list alone; an earlier store has no staff list for any token. A token created before keeps exactly the
+  scopes it was created with, whatever they are (`customers:read`, which covers buyers, never gives the staff
+  list), so it never lists `list_staff`; `/apitoken` marks such a Full token "Made before the staff list". The
+  owner creates a new Full token, or a custom one with `staff:read`.
 - A change the store does not offer yet is not listed for any token. When changes through the API are off for
   the store, no change tool is listed at all, whatever the scopes: only reads work, and a new token does not
   help (ApexAi support can say why).
@@ -80,8 +85,9 @@ and broadcasts answer `store_suspended`; other changes still work.
 ## Never returned, and not through the API
 
 - **Never returned:** licence-key text, product files, full Telegram charge ids, the buyer or order behind a
-  review, the buyer of a custom-order request, the token itself.
+  review, the buyer of a custom-order request, a staff member's Telegram id, the token itself.
 - **Not through the API:** refunds, resolving payments, invoices, messages to one buyer (other than a ticket
   reply, or a custom-order question or rejection), custom-order quotes, product photos and file uploads
   (`request_product_file` asks the owner for the file), AI settings. The owner does these in Telegram, with
-  the store bot's admin commands or its admin app.
+  the store bot's admin commands or its admin app. Inviting, changing and removing staff is the owner's alone,
+  with `/staff` in the store bot's private chat.

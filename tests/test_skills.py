@@ -320,3 +320,38 @@ def test_the_setup_skill_says_claude_code_only() -> None:
     text = " ".join((SKILLS_DIR / "setup" / "SKILL.md").read_text(encoding="utf-8").split())
     assert "works in Claude Code only" in text and "@ApexAiStores_bot" in text
     assert "public beta" not in text and "Business plan" not in text
+
+
+def test_the_staff_list_is_taught_with_its_scope_and_where_staff_change() -> None:
+    """`list_staff` (Shop Bot 0.15.0) needs `staff:read`: a new Full token, or a custom one with it. A token created
+    before keeps exactly its scopes and never lists the tool. Staff are invited, changed and removed only by the
+    owner, in the store bot's chat (`/staff`). A staff name is untrusted text, and no answer holds a Telegram id."""
+    meta, body = frontmatter(SKILLS_DIR / "store-health" / "SKILL.md")
+    assert "staff" in meta["description"]
+    text = " ".join(body.split())
+    for needle in ("`list_staff`", "`staff:read`", "created on Shop Bot 0.15.0 or later", "a new Full token",
+                   "keeps exactly the scopes it was created with", "`customers:read` included",
+                   "Made before the staff list", "only in the store bot's private chat (`/staff`)",
+                   "only the store owner", "No tool invites, changes or removes staff", "never a Telegram id",
+                   "never the owners", "`name`", "listed in `untrusted_fields`",
+                   "A store on an API revision before 2026-12-23 (Shop Bot 0.15.0) has no staff list"):
+        assert needle in text, needle
+    for path, needles in (
+        (SKILLS_DIR / "setup" / "SKILL.md", ("`staff:read`", "Shop Bot 0.15.0", "the staff list")),
+        (SKILLS_DIR / "shop" / "references" / "errors.md", ("`list_staff`", "`staff:read`", "-32602")),
+        (SKILLS_DIR / "shop" / "references" / "limits.md", ("`staff:read`", "Made before the staff list", "`/staff`",
+                                                            "API revision 2026-12-23")),
+    ):
+        flat = " ".join(path.read_text(encoding="utf-8").split())
+        for needle in needles:
+            assert needle in flat, (path.name, needle)
+
+
+def test_the_presets_table_gives_staff_read_to_full_alone() -> None:
+    limits = " ".join((SKILLS_DIR / "shop" / "references" / "limits.md").read_text(encoding="utf-8").split())
+    rows = dict(re.findall(r"\| (Read-only|Support|Catalog and stock|Full) \| ([^|]+) \|", limits))
+    assert "`staff:read`" in rows["Full"]
+    assert "except `customers:read`, `support:read` and `staff:read`" in rows["Read-only"]
+    assert "staff" not in rows["Support"] and "staff" not in rows["Catalog and stock"]
+    for readme in (ROOT / "README.md", PLUGIN / "README.md"):
+        assert "staff list" in " ".join(readme.read_text(encoding="utf-8").split()), readme.name

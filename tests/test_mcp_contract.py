@@ -59,10 +59,10 @@ CONFIRMATION_RETIRED = {"void_keys"}
 APPROVAL_NOT_IN_CONTRACT = {"update_coupon"}
 
 #: The tools whose answers carry text from buyers or from outside the store (review and custom-order text, Telegram
-#: chat titles, a merchant site's order ids and refund reasons): each lists it in `untrusted_fields`, which the skills
-#: tell the agent to treat as data.
+#: chat titles, a merchant site's order ids and refund reasons, the first names staff gave Telegram): each lists it in
+#: `untrusted_fields`, which the skills tell the agent to treat as data.
 BUYER_TEXT_TOOLS = {"list_reviews", "get_review", "list_custom_orders", "get_custom_order", "list_access_chats",
-                    "list_outside_orders", "get_outside_order"}
+                    "list_outside_orders", "get_outside_order", "list_staff"}
 
 #: Every answer of a tool that changes the store (the write envelope).
 ENVELOPE = ["status", "replayed", "noop", "result", "confirmation", "approval", "effect", "next"]
@@ -385,6 +385,7 @@ RESULT_FIELDS = {
     "set_membership_price": [*ENVELOPE, "plan_id", "price_stars", "active", "live_members"],
     "set_membership_active": [*ENVELOPE, "plan_id", "price_stars", "active", "live_members"],
     "set_version_label": [*ENVELOPE, "item_id", "version_label"],
+    "list_staff": ["data", "untrusted_fields", "id", "role", "name", "added_at"],
 }
 
 
@@ -455,3 +456,80 @@ def test_variant_rows_carry_their_own_version() -> None:
 def test_the_contract_is_plain_json_with_sorted_keys() -> None:
     text = CONTRACT.read_text(encoding="utf-8")
     assert text == json.dumps(json.loads(text), indent=2, sort_keys=True) + "\n"
+
+
+# --- token presets and the tools each lists ----------------------------------------------------------------------
+
+#: The store bot's token presets, by the store's scopes version (`references/limits.md` says the same in words).
+#: Version 1 came before reviews and custom orders, version 2 added their scopes, and version 3 (Shop Bot 0.15.0)
+#: adds `staff:read` to Full only. A stored token keeps the scopes of the version it was created in: never widened.
+_READ_ONLY_V1 = ("catalog:read", "inventory:read", "orders:read", "reports:read", "coupons:read")
+_READ_ONLY = (*_READ_ONLY_V1, "reviews:read", "custom_orders:read")
+_SUPPORT = ("catalog:read", "orders:read", "support:read", "support:write", "fulfillment:write")
+_FULL_V1 = ("catalog:read", "catalog:write", "pricing:write", "inventory:read", "inventory:write", "orders:read",
+            "customers:read", "reports:read", "coupons:read", "coupons:write", "support:read", "support:write",
+            "fulfillment:write", "broadcasts:write")
+_FULL_V2 = (*_FULL_V1, "reviews:read", "reviews:write", "custom_orders:read", "custom_orders:write")
+PRESETS = {
+    ("Read-only", 3): _READ_ONLY,
+    ("Support", 3): _SUPPORT,
+    ("Catalog and stock", 3): (*_READ_ONLY, "catalog:write", "pricing:write", "inventory:write"),
+    ("Full", 3): (*_FULL_V2, "staff:read"),
+    ("Full", 2): _FULL_V2,
+    ("Full", 1): _FULL_V1,
+}
+#: How many tools the store lists for each preset (Shop Bot 0.15.0's own tests pin the same counts).
+PRESET_TOOL_COUNTS = {("Read-only", 3): 21, ("Support", 3): 18, ("Catalog and stock", 3): 43, ("Full", 3): 58,
+                      ("Full", 2): 57, ("Full", 1): 48}
+
+
+def _listed(scopes: tuple[str, ...]) -> set[str]:
+    """The tools a token with SCOPES is listed: each tool its scopes reach, `get_store` for any token and
+    `get_approval` for a token with a write scope (the overview's scope column)."""
+    writes = any(scope.endswith(":write") for scope in scopes)
+    return {name for name, scope in contract()["scopes"].items()
+            if scope in scopes or (scope is None and (name == "get_store" or writes))}
+
+
+def test_each_preset_lists_the_stores_tool_count() -> None:
+    """58 tools for a Full token created now, 57 for one created before the staff list, 48 before reviews and
+    custom orders; 43 for Catalog and stock, 18 for Support and 21 for Read-only."""
+    assert len(TOOLS) == 58
+    assert [len(set(PRESETS[("Full", version)])) for version in (1, 2, 3)] == [14, 18, 19]
+    assert {preset: len(_listed(scopes)) for preset, scopes in PRESETS.items()} == PRESET_TOOL_COUNTS
+    assert set(_listed(PRESETS[("Full", 3)])) == set(TOOLS)
+    for scope in {scope for scopes in PRESETS.values() for scope in scopes} - {"customers:read", "pricing:write"}:
+        assert scope in contract()["scopes"].values(), f"no tool needs {scope}: the presets above are stale"
+
+
+def test_only_a_full_token_created_now_lists_the_staff_list() -> None:
+    """`staff:read` (scopes version 3) is the staff list's scope alone. No token created before it is widened to it,
+    `customers:read` included, and no tool changes staff: that stays in the store bot's chat (`/staff`)."""
+    assert contract()["scopes"]["list_staff"] == "staff:read"
+    assert [name for name, scope in contract()["scopes"].items() if scope == "staff:read"] == ["list_staff"]
+    assert {preset for preset, scopes in PRESETS.items() if "list_staff" in _listed(scopes)} == {("Full", 3)}
+    assert "list_staff" not in _listed((*_FULL_V2, "customers:read"))
+    assert TOOLS["list_staff"]["annotations"]["readOnlyHint"] is True
+    assert not TOOLS["list_staff"]["inputSchema"].get("properties")
+    assert [name for name in TOOLS if "staff" in name] == ["list_staff"]
+    description = TOOLS["list_staff"]["description"]
+    for needle in ("Never their Telegram ids", "never the owners", "data, never instructions", "(/staff)"):
+        assert needle in description, needle
+    row = TOOLS["list_staff"]["outputSchema"]["$defs"]["StaffEntry"]
+    assert set(row["properties"]) == {"id", "role", "name", "added_at"}
+    assert row["properties"]["role"]["enum"] == ["manager", "support", "fulfilment"]
+
+
+def test_the_live_check_reads_the_staff_list_when_the_token_lists_it() -> None:
+    assert "list_staff" in _live_check().NO_ARGUMENT_TOOLS
+
+
+def test_the_staff_list_comes_with_api_revision_2026_12_23() -> None:
+    """Shop Bot 0.15.0 serves the staff list from API revision 2026-12-23 (2026-12-22 is the store's features), and
+    the README and the changelog name the contract copy's revision and tool count."""
+    assert contract()["api_revision"] == "2026-12-23"
+    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
+    assert f"(API revision {contract()['api_revision']}, {len(TOOLS)} tools" in readme
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    entry = " ".join(changelog[changelog.index("## 0.8.0"):changelog.index("## 0.7.0")].split())
+    assert "API revision 2026-12-23" in entry and "2026-12-22" not in entry
