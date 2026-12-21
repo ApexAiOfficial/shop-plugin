@@ -32,6 +32,9 @@ tool is available, load the setup skill.
   specific buyer.
 - An order a buyer claimed after paying outside Telegram carries its `outside_order_id`; its `total_stars`
   is 0 because no Stars were paid.
+- An order with `free` true (on `list_orders` rows and `get_order`) is a free item claimed in the store bot
+  (catalog skill): its `total_stars` is 0, no Stars were paid, it is no sale, and it is never refundable. Say
+  so instead of "paid"; an older store sends no `free`.
 
 ## Orders paid outside Telegram
 

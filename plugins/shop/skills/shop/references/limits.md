@@ -29,6 +29,10 @@ preset, or switches each scope on or off for a custom one.
   token with `catalog:read` lists `list_offers` and `get_offer`, and one with `catalog:write` lists
   `create_offer`, `end_offer` and `set_qty_tiers`, which also need `pricing:write`. A store on an earlier
   revision lists none of them.
+- Free items and back-in-stock alerts came with Shop Bot 0.17.0 (API revision 2026-12-25) and need no new
+  scope: a price of 0 is a price (`pricing:write`), and a token with `inventory:read` lists
+  `get_item_stock_alerts`. A store on an earlier revision refuses a price of 0 and lists no
+  `get_item_stock_alerts`.
 - A change the store does not offer yet is not listed for any token. When changes through the API are off for
   the store, no change tool is listed at all, whatever the scopes: only reads work, and a new token does not
   help (ApexAi support can say why).
@@ -73,7 +77,8 @@ and never retry before.
 
 While the store is suspended, publishing, switching a membership plan on, creating or widening a coupon,
 a new sale or deeper quantity tiers, and broadcasts answer `store_suspended`; other changes still work,
-ending a sale and clearing or lowering quantity tiers included.
+ending a sale and clearing or lowering quantity tiers included. Buyers cannot claim free items, and no
+back-in-stock notice is sent, until the store is open again.
 
 ## Retries
 

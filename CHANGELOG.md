@@ -5,6 +5,41 @@ All notable changes to this plugin are documented here. The format follows
 
 ## Unreleased
 
+## 0.10.0
+
+Follows the store's free items and back-in-stock alerts (Shop Bot 0.17.0, API revision 2026-12-25): 64 tools,
+from 63. A store on an earlier revision refuses a price of 0 and lists no `get_item_stock_alerts`, and the skills
+say so.
+
+- **Free items.** A price of 0 makes an item free (`create_item` and `update_item`, which also take
+  `free_requires_news`): buyers claim it in the store bot with Get it free, once each, at most 20 claims per
+  buyer in 24 hours, and it is never sold, never refundable and never a sale in the reports. Offers, quantity
+  tiers and coupons never touch it. Only the store owner may make an item free (a token acts as the owner who
+  created it); a bundle, an item with variants, one that admits to a paid chat and a members-only one answer
+  `not_free`, which the skills report and never work around. A cut to 0 is a deep cut and waits for the owner's
+  Approve in Telegram. The catalog skill teaches it, with the detail in the new `references/free-items.md`.
+- **Back-in-stock alerts.** `get_item_stock_alerts` (`inventory:read`) reads how many buyers wait for a
+  back-in-stock notice and whether the item is out of stock now: a count, never who. The stock skill says what
+  buyers get: they ask to be told, each gets one notice per restock, the notice names no price, nothing is sent
+  while the store is suspended, and an alert lapses after 90 days.
+- **Item and order fields.** The catalog skill reads `get_item`'s `free` and `free_requires_news`; the orders
+  skill reads `free` on `list_orders` rows and `get_order` (a claim: 0 Stars, no sale, never refundable); the
+  sales skill keeps claims out of sales counts; the coupons skill says a free item takes no sale, tier or coupon.
+- **No new scope.** A token created now lists Full 64 tools (63 for a Full token created before the staff list,
+  54 before reviews and custom orders), Catalog and stock 49 (45 before reviews and custom orders), Read-only 24
+  (20 before them) and Support 20 (it has no `inventory:read`).
+- **References.** `not_free` in `references/errors.md`, a cut to 0 in `references/approvals.md`, and the
+  revision and what a suspended store holds back (claims and notices) in `references/limits.md`. The catalog
+  skill's variant detail moves to the new `references/variants.md`, and its notes on `open_bot_chat_first`,
+  `telegram_unavailable` and `bad_cursor` now live only in `references/errors.md`, which already held them, so
+  the skill stays under its word limit with free items added.
+- **The contract copy** moves to API revision 2026-12-25 and adds the tool; `contracts/MANIFEST.json` is synced
+  with `tools/sync_contract.py`. `tools/live_check.py` is unchanged: the new read needs an `item_id`.
+- **Tests** pin the new tool's scope, input, hints and answer, the price minimum of 0 and `free_requires_news`
+  in the item writes, the tool count of each preset in every scopes version, the result fields the skills read,
+  the free-item and back-in-stock rules in the skills and references, the README's version and release pins, and
+  the contract's revision, 2026-12-25, which the README and this entry name.
+
 ## 0.9.0
 
 Follows the store's timed sales and quantity discounts (Shop Bot 0.16.0, API revision 2026-12-24): 63 tools,

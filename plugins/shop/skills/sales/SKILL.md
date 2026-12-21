@@ -24,7 +24,9 @@ length just before), each with `gross_stars`, `net_stars`, `paid_orders`, `avera
 `series` (`bucket_days` long). Sales paid outside Telegram are never in the Stars numbers: `current` and
 `previous` list them in `outside`, one entry per `currency` with `paid_orders`, `paid_amount`,
 `refunded_orders` and `refunded_amount` (exact decimal text). Report each currency on its own line, never
-added to Stars or to another currency; an older store has no `outside`.
+added to Stars or to another currency; an older store has no `outside`. A free item's claim is never a sale:
+`sales_summary` counts none, and `list_orders` shows each as an order of 0 Stars with `free` true; leave those
+out when counting sales.
 
 1. Pick `days` from the question: "this week" 7, "this month" 30, "this quarter" 90. Say when the window
    is a rolling one (the last 30 days, not the calendar month).

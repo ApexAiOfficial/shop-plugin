@@ -11,8 +11,8 @@ item, then its top quantity tier, then the deepest coupon a buyer could use. Off
 falls below 1 Star, and membership plans are never discounted. Changes still waiting for approval count as made.
 
 - a price cut, so measured, to less than half of the reference price: the current price, or the highest price
-  before API price cuts in the last 24 hours (`update_item`, `update_variant`, `reprice_items`); a membership
-  plan's price cut to less than half (`set_membership_price`);
+  before API price cuts in the last 24 hours (`update_item`, `update_variant`, `reprice_items`), a cut to 0,
+  which makes the item free, included; a membership plan's price cut to less than half (`set_membership_price`);
 - a new sale that takes any price a buyer pays under half of its price of the last 24 hours, or a bundle
   under half of what its items sell for apart (`create_offer`), and quantity tiers that do the same
   (`set_qty_tiers`);

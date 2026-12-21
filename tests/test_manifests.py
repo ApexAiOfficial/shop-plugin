@@ -132,3 +132,13 @@ def test_no_guide_hard_codes_a_plugin_id_for_configure() -> None:
     """A plugin added from the directory loads as shop@synced, so no guide may name one id to configure."""
     for path in (ROOT / "README.md", PLUGIN / "README.md", *PLUGIN.glob("skills/**/*.md")):
         assert "/plugin configure shop@" not in path.read_text(encoding="utf-8"), path.relative_to(ROOT)
+
+
+def test_the_readme_names_the_manifest_version_and_pins_its_tag() -> None:
+    """The README's version row and both release pins follow the manifest, so a release never documents the last one."""
+    version = load_json(MANIFEST)["version"]
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert f"| Version | {version} ([changelog](CHANGELOG.md)) |" in readme
+    assert f"`claude plugin marketplace add ApexAiOfficial/shop-plugin#v{version}`" in readme
+    assert f"(for example `#v{version}`)" in readme
+    assert version == "0.10.0"

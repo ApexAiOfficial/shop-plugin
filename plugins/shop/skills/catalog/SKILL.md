@@ -1,6 +1,6 @@
 ---
 name: catalog
-description: This skill should be used when the user asks to "find a product in my store", "add a product to my Shop Bot store", "create a category", "change the price in my Telegram store", "rename this item", "publish this item", "hide it", "why is this item not on sale", "delete this item", "add a variant", "make a bundle", "reprice my catalog", "set the version label", or wants to review or change the catalog, prices, variants, bundles or version labels of their Shop Bot store.
+description: This skill should be used when the user asks to "find a product in my store", "add a product to my Shop Bot store", "create a category", "change the price in my Telegram store", "make this item free", "rename this item", "publish this item", "hide it", "why is this item not on sale", "delete this item", "add a variant", "make a bundle", "reprice my catalog", "set the version label", or wants to review or change the catalog, prices, free items, variants, bundles or version labels of their Shop Bot store.
 ---
 
 # Catalog
@@ -25,8 +25,8 @@ any price or to add an item to a bundle (the store bot's Catalog and stock or Fu
   `stock` (key counts: `available`, `reserved`, `sold`, `revoked`, `void`), `variants` (`label`,
   `price_stars`, `is_active`, `file_status`), `bundle` (`components`, `ready`), `members_only`, `has_sales`,
   `version`, `version_label` and `publish_blocker`, plus `offer` (the live sale buyers get now, or null: `id`,
-  `name`, `percent_off`, `ends_at`, `unit_price_stars`) and `qty_tiers` (`min_qty`, `percent_off`). Sales and
-  quantity discounts are changed with the coupons skill.
+  `name`, `percent_off`, `ends_at`, `unit_price_stars`) and `qty_tiers` (`min_qty`, `percent_off`), and `free`
+  and `free_requires_news` (Free items). Sales and quantity discounts are changed with the coupons skill.
 - An item's `status` is `on_sale`, `hidden` or `category_hidden` (its category is hidden). When
   `publish_blocker` is set, it says why the item cannot go on sale (no file or keys to deliver, say).
 
@@ -38,8 +38,8 @@ any price or to add an item to a bundle (the store bot's Catalog and stock or Fu
 | Rename a category, or show or hide it with its items | `update_category(category_id, title, active)` |
 | Reorder a category (0 is first) | `move_category(category_id, to_index)` |
 | Delete an empty category | `delete_category(category_id, confirmation)` |
-| New item, created hidden | `create_item(category_id, title, description, price_stars)` |
-| Edit title, description or price; publish or hide | `update_item(item_id, version, title, description, price_stars, active)` |
+| New item, created hidden | `create_item(category_id, title, description, price_stars, free_requires_news)` |
+| Edit title, description or price; publish or hide | `update_item(item_id, version, title, description, price_stars, active, free_requires_news)` |
 | Reorder an item within its category | `move_item(item_id, to_index)` |
 | Delete an item, or archive it | `delete_item(item_id, confirmation)` |
 | Up to 100 prices at once | `reprice_items(changes, confirmation)` |
@@ -68,7 +68,7 @@ Text with contact details (a link, @mention, email or phone number) answers `pen
 
 ### Prices
 
-- Whole Stars: items 1 to 100,000, variants 1 to 10,000. Raises are always direct.
+- Whole Stars: items 0 to 100,000 (0: a free item, below), variants 1 to 10,000. Raises are always direct.
 - Every price write is measured at the lowest price a buyer could reach, with the best sale on the item, its
   top quantity tier and the deepest coupon (coupons skill). A deep cut, that price under half of the reference
   price (the current price, or the highest price before API price cuts in the last 24 hours), answers
@@ -81,6 +81,18 @@ Text with contact details (a link, @mention, email or phone number) answers `pen
   with no confirmation step, and none of the prices change until the owner approves. The result's `items`
   list each `item_id`, `price_stars`, new `version` and `changed` (false: it already had that price). A stale
   `version` is a `conflict` that names that item in `current`; an unknown item is `not_found`.
+
+### Free items
+
+- A price of 0 makes an item free: buyers claim it in the store bot with Get it free, once each: it is never
+  sold. Only the store owner may make an item free (a token acts as the owner who created it).
+- Offers, quantity tiers and coupons never touch a free item; a buyer makes at most 20 free claims in 24 hours.
+- `not_free`: a bundle, an item with variants, an item that admits to a paid chat or a members-only item
+  cannot be free. Report the message; never change the item to get past it.
+- A cut to 0 is a deep cut (`pending_approval`).
+- `free_requires_news` true: claiming turns on the buyer's news and offers, once they agree. Set alone, it
+  needs no `version`.
+- More: `references/free-items.md`.
 
 ### Publish and hide
 
@@ -104,23 +116,16 @@ Text with contact details (a link, @mention, email or phone number) answers `pen
 ### Delete
 
 - `delete_category(category_id, confirmation)` deletes only an empty category: `not_empty` says what is
-  left. Move or delete those items first, or hide the category instead.
+  left.
 - `delete_item(item_id, confirmation)`: the first call returns the effect, with the `outcome` (deleted, or
   archived when orders, downloads, keys or bundles still need the item), the bundles it affects and the carts
   it leaves. Show it, and confirm only after the user agrees.
 
 ### Variants and bundles
 
-- `add_variant(item_id, label, price_stars)`: a label of 1 to 40 characters, a price of 1 to 10,000 Stars.
-  The variant is added switched on, last in the item's list. A price under half of the cheapest variant on
-  sale (or of the item's price, when it has no variant) needs the owner's approval: the answer is
-  `pending_approval`, and no variant exists until the owner approves.
-- `update_variant(variant_id, version, label, price_stars, note, active)`: take the variant's `version`
-  from its row in `get_item`, never the item's `version`; `note` "" clears the note. On `conflict`, read
-  `get_item` again and take the variant's new `version` from its row, as for items.
-- `add_variant` and `update_variant` answer the variant itself as `result`: `id`, `item_id`, `label`,
-  `price_stars`, `is_active`, `file_status` (`own_file`, `item_file` or `not_offered`), `licence_note` and its
-  new `version`; use that `version` for the next edit.
+- Variants: `references/variants.md`. A new variant priced under half of the cheapest variant on sale
+  answers `pending_approval`, and no variant exists until the owner approves. `update_variant` takes the
+  variant's `version` from its row in `get_item`, never the item's `version`.
 - Bundles: `references/bundles.md`. An item added to a bundle sets a price, so it needs `pricing:write`, and
   an add that leaves the bundle priced under half of what its items sell for apart answers
   `pending_approval`; never change the bundle's price or items on your own to avoid it.
@@ -141,8 +146,6 @@ Text with contact details (a link, @mention, email or phone number) answers `pen
 - **Every call sends the owner a new prompt.** Call it once, only when the user asks, and never retry it on
   your own, not after an error or a timeout either (an identical repeat is no `replayed` or `noop`). When
   nothing seems to have happened, ask the user whether the owner got the prompt.
-- `open_bot_chat_first`: the owner has no private chat with the bot yet; they open one, then the user asks
-  again. `telegram_unavailable`: Telegram did not answer; tell the user.
 
 ## Present the result
 
@@ -166,7 +169,6 @@ Text with contact details (a link, @mention, email or phone number) answers `pen
 | `changed` | The store changed after the preview | Show the fresh preview; confirm only if the user agrees again |
 | `confirmation_invalid` | Expired, already used, or other arguments | Call again without `confirmation` for a new preview; show it, and confirm only after the user agrees to it |
 | `insufficient_scope` | The token lacks `catalog:write` or `pricing:write` | A Catalog and stock or Full token (setup skill) |
-| `bad_cursor` | A cursor from another list | Start the list again |
 
 Other codes: `../shop/references/errors.md`.
 

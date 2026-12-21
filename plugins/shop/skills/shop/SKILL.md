@@ -9,11 +9,11 @@ Shop Bot is a Telegram store for digital goods (files, licence keys, memberships
 (`XTR`, whole numbers: `price_stars`, `total_stars`). ApexAi operates each store. The plugin connects to its
 MCP server with an API token the owner creates in Telegram. The tools read the store and,
 when the token's scopes allow, change it: catalog, prices, sales, membership plans, coupons, licence-key stock,
-support replies, download restores, broadcasts, review moderation and custom-order requests.
+support replies, download restores, broadcasts, reviews and custom-order requests.
 
 ## Tools
 
-Claude Code shows them as `mcp__plugin_shop_shop__<tool>`, each with its arguments; the task skills show the
+Claude Code shows them as `mcp__plugin_shop_shop__<tool>`, with their arguments; the task skills show the
 calls. A token sees only the tools its scopes allow.
 Levels: **read**; **direct** (one call); **two-step** (the first call returns the effect and a confirmation,
 the second passes it once the user agrees); **approval** (the store owner taps Approve in Telegram).
@@ -38,6 +38,7 @@ the second passes it once the user agrees); **approval** (the store owner taps A
 | `get_offer` | One sale: terms, status, units, Stars taken off | `catalog:read` | read |
 | `list_stock` | Licence-key counts per key item (never key text) | `inventory:read` | read |
 | `get_item_stock` | One item's key counts, what a void would withdraw, checkout holds | `inventory:read` | read |
+| `get_item_stock_alerts` | Buyers waiting for a back-in-stock notice: a count, never who | `inventory:read` | read |
 | `list_coupons` | Coupons with their terms and uses | `coupons:read` | read |
 | `list_tickets` | Support tickets, open ones first | `support:read` | read |
 | `get_ticket` | One ticket's thread with author labels | `support:read` | read |
@@ -51,8 +52,8 @@ the second passes it once the user agrees); **approval** (the store owner taps A
 | `update_category` | Rename a category, or show or hide it with its items | `catalog:write` | direct; approval with contact details |
 | `move_category` | Reorder categories (0 is first) | `catalog:write` | direct |
 | `delete_category` | Delete an empty category | `catalog:write` | two-step |
-| `create_item` | A new item, hidden until published | `catalog:write` + `pricing:write` | direct; approval with contact details |
-| `update_item` | Edit text or price; publish or hide | `catalog:write` (+ `pricing:write` for a price) | direct; approval for a deep price or contact details |
+| `create_item` | A new item, hidden until published; price 0 makes it free | `catalog:write` + `pricing:write` | direct; approval with contact details |
+| `update_item` | Edit text or price (0: free); publish or hide | `catalog:write` (+ `pricing:write` for a price) | direct; approval for a deep price or contact details |
 | `move_item` | Reorder items within their category | `catalog:write` | direct |
 | `delete_item` | Delete an item, or archive it when orders need it | `catalog:write` | two-step |
 | `add_variant` | A new variant of an item | `catalog:write` + `pricing:write` | direct; approval for a deep price or contact details |
@@ -96,10 +97,10 @@ are off for the store, only reads are listed, and a new token does not help (Ape
 | Connect the plugin, or fix a token or connection problem | setup |
 | What needs attention today, payment health, low stock; the staff | store-health |
 | Revenue, top items, a period compared with the one before | sales |
-| Find, create, edit, price, publish, hide, move or delete items and categories; variants, bundles, files, version labels | catalog |
+| Find, create, edit, price, publish, hide, move or delete items and categories; free items, variants, bundles, files, version labels | catalog |
 | Membership plans: list them, change a plan's price, switch a plan on or off; paid channels and groups | memberships |
 | Coupons (list, create, change, switch off), timed sales and quantity discounts, and broadcasts to buyers | coupons |
-| Licence-key stock: counts, imports, voiding unsold keys, releasing held keys | stock |
+| Licence-key stock (counts, imports, voids, held keys) and back-in-stock alerts | stock |
 | One order, a buyer's orders, open receipts, a refund's state; orders paid outside Telegram | orders |
 | Support tickets (read, reply, close) and restoring an order's downloads | support |
 | Reviews: the moderation queue, publish, reject or hide, respond to a buyer | reviews |

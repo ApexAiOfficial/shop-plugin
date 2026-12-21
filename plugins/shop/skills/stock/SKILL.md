@@ -1,6 +1,6 @@
 ---
 name: stock
-description: This skill should be used when the user asks to "add licence keys", "import these keys", "load keys from this file", "how many keys are left", "show key stock for this item", "void all unsold keys of this item", "release the held keys", "free keys stuck in checkouts", or wants to review or change the licence-key stock of their Shop Bot store.
+description: This skill should be used when the user asks to "add licence keys", "import these keys", "load keys from this file", "how many keys are left", "show key stock for this item", "void all unsold keys of this item", "release the held keys", "free keys stuck in checkouts", "how many buyers wait for it to be back in stock", or wants to review or change the licence-key stock of their Shop Bot store.
 ---
 
 # Licence-key stock
@@ -13,6 +13,7 @@ tool is available, load the setup skill. Reading stock needs `inventory:read`; c
 | --- | --- |
 | Key counts across items | `list_stock(limit, cursor)` |
 | One item's stock, what a void would withdraw, checkout holds | `get_item_stock(item_id)` |
+| Buyers waiting for a back-in-stock notice | `get_item_stock_alerts(item_id)` |
 | Dry run of an import (changes nothing) | `stage_key_import(item_id, keys_text)` |
 | Import the staged keys | `commit_key_import(item_id, staged_import, enable_key_delivery)` |
 | Withdraw all of an item's unsold keys | `void_keys(item_id, confirmation)` |
@@ -67,6 +68,20 @@ summarize key text; report counts only.
   keys; with no holds it answers `noop`.
 - `changed`: the stock moved after the preview, and the refusal holds a fresh one. Show it and ask again.
 
+## Back-in-stock alerts
+
+Buyers ask to be told: when an item has run out (a key item with no key left, or every variant switched off),
+its page in the store bot offers 🔔 Notify me. Once it is back in stock, each of them gets one notice, with a
+button to open the item and one to unsubscribe; the notice names no price. That is one notice per restock:
+selling out again needs a new tap. Nothing is sent while the store is suspended, and an alert lapses after 90
+days.
+
+`get_item_stock_alerts(item_id)` (`inventory:read`, API revision 2026-12-25) answers `waiting`, how many
+buyers wait, and `out_of_stock`, whether the item is out of stock now: a count, never who (the store bot's
+`/stock` shows the same). No tool lists, messages or removes those buyers; the store sends the notices
+itself once keys are imported (above) or a variant is switched on. A free key item takes one key per claim,
+so it can run out and take alerts too.
+
 ## Present the result
 
 Stock as a table: item id, title, available, reserved, sold. Counts only, never key text.
@@ -84,6 +99,7 @@ Stock as a table: item id, title, available, reserved, sold. Counts only, never 
 | `changed` | The stock moved after the preview | Show the fresh preview; confirm only if the user agrees again |
 | `invalid_arguments` | Over 60,000 characters, say | Split the batch |
 | `not_found` | No item with that id | Search with `list_items` (catalog skill) |
+| No `get_item_stock_alerts` | The store is on an API revision before 2026-12-25, or the token lacks `inventory:read` | A new token helps only in the second case |
 
 Other codes: `../shop/references/errors.md`.
 

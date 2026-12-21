@@ -324,22 +324,23 @@ RESULT_FIELDS = {
                       "open_tickets", "series", "bucket_days", "outside", "currency", "paid_amount",
                       "refunded_amount"],
     "list_orders": ["summary", "orders", "total_stars", "id", "status", "created_at", "paid_at",
-                    "buyer_tg_user_id", "next_cursor"],
+                    "buyer_tg_user_id", "next_cursor", "free"],
     "list_items": ["id", "title", "price_stars", "status", "category_id", "sells_keys", "is_bundle", "has_photo"],
     "get_item": ["description", "category_title", "delivery", "file", "stock", "variants", "bundle",
                  "members_only", "has_sales", "version", "publish_blocker", "available", "label", "is_active",
                  "file_status", "components", "ready", "name", "size", "mime", "offer", "qty_tiers",
-                 "percent_off", "ends_at", "unit_price_stars", "min_qty"],
+                 "percent_off", "ends_at", "unit_price_stars", "min_qty", "free", "free_requires_news"],
     "get_order": ["items", "subtotal_stars", "coupon_discount_stars", "referral_discount_stars", "receipts",
                   "charge", "amount_stars", "state", "key_counts", "delivered", "revoked", "grants", "refundable",
                   "refunded_at", "refund_reason", "refund_request", "in_progress", "requested_at", "source",
                   "reason", "title", "quantity", "unit_price_stars", "outside_order_id", "list_unit_price_stars",
-                  "offer_id"],
+                  "offer_id", "free"],
     "create_category": [*ENVELOPE, "summary", "details", "id", "expires_at", "title", "is_active"],
     "delete_category": [*ENVELOPE, "summary", "details", "id", "expires_at"],
     "list_coupons": ["data", "next_cursor", "code", "pct_off", "is_active", "max_uses", "per_user_max_uses",
                      "expires_at", "created_at", "uses", "paid", "open_checkouts"],
     "get_item_stock": ["voidable", "holds"],
+    "get_item_stock_alerts": ["item_id", "title", "waiting", "out_of_stock"],
     "add_variant": [*ENVELOPE, "id", "item_id", "label", "price_stars", "is_active", "file_status", "licence_note",
                     "version"],
     "update_variant": [*ENVELOPE, "id", "item_id", "label", "price_stars", "is_active", "file_status",
@@ -475,7 +476,8 @@ def test_the_contract_is_plain_json_with_sorted_keys() -> None:
 #: Version 1 came before reviews and custom orders, version 2 added their scopes, and version 3 (Shop Bot 0.15.0)
 #: adds `staff:read` to Full only. A stored token keeps the scopes of the version it was created in: never widened.
 #: Support is the same in every version. The offer tools (API revision 2026-12-24) need no new scope: every token
-#: with `catalog:read` lists the two reads, and every one with `catalog:write` the three writes.
+#: with `catalog:read` lists the two reads, and every one with `catalog:write` the three writes. Nor does the
+#: back-in-stock count (API revision 2026-12-25): every token with `inventory:read` lists `get_item_stock_alerts`.
 _READ_ONLY_V1 = ("catalog:read", "inventory:read", "orders:read", "reports:read", "coupons:read")
 _READ_ONLY = (*_READ_ONLY_V1, "reviews:read", "custom_orders:read")
 _SUPPORT = ("catalog:read", "orders:read", "support:read", "support:write", "fulfillment:write")
@@ -496,11 +498,11 @@ PRESETS = {
     ("Full", 2): _FULL_V2,
     ("Full", 1): _FULL_V1,
 }
-#: How many tools the store lists for each preset (Shop Bot 0.16.0's own tests pin the same counts for Read-only,
-#: Catalog and stock and Full in each scopes version; Support is 20 in every version).
-PRESET_TOOL_COUNTS = {("Read-only", 3): 23, ("Read-only", 2): 23, ("Read-only", 1): 19, ("Support", 3): 20,
-                      ("Catalog and stock", 3): 48, ("Catalog and stock", 2): 48, ("Catalog and stock", 1): 44,
-                      ("Full", 3): 63, ("Full", 2): 62, ("Full", 1): 53}
+#: How many tools the store lists for each preset (Shop Bot 0.17.0's own tests pin the same counts for Read-only,
+#: Catalog and stock and Full in each scopes version; Support, which has no `inventory:read`, is 20 in every version).
+PRESET_TOOL_COUNTS = {("Read-only", 3): 24, ("Read-only", 2): 24, ("Read-only", 1): 20, ("Support", 3): 20,
+                      ("Catalog and stock", 3): 49, ("Catalog and stock", 2): 49, ("Catalog and stock", 1): 45,
+                      ("Full", 3): 64, ("Full", 2): 63, ("Full", 1): 54}
 
 
 def _listed(scopes: tuple[str, ...]) -> set[str]:
@@ -512,10 +514,10 @@ def _listed(scopes: tuple[str, ...]) -> set[str]:
 
 
 def test_each_preset_lists_the_stores_tool_count() -> None:
-    """63 tools for a Full token created now, 62 for one created before the staff list, 53 before reviews and
-    custom orders; Catalog and stock 48 (44 before reviews and custom orders), Read-only 23 (19 before them) and
+    """64 tools for a Full token created now, 63 for one created before the staff list, 54 before reviews and
+    custom orders; Catalog and stock 49 (45 before reviews and custom orders), Read-only 24 (20 before them) and
     Support 20."""
-    assert len(TOOLS) == 63
+    assert len(TOOLS) == 64
     assert [len(set(PRESETS[("Full", version)])) for version in (1, 2, 3)] == [14, 18, 19]
     assert {preset: len(_listed(scopes)) for preset, scopes in PRESETS.items()} == PRESET_TOOL_COUNTS
     assert set(_listed(PRESETS[("Full", 3)])) == set(TOOLS)
@@ -554,14 +556,22 @@ def test_the_staff_list_came_with_api_revision_2026_12_23() -> None:
 
 
 def test_the_offers_come_with_api_revision_2026_12_24() -> None:
-    """Shop Bot 0.16.0 serves the offers and quantity tiers from API revision 2026-12-24: the contract copy has it,
-    and the README and the 0.9.0 entry name the contract copy's revision and tool count."""
-    assert contract()["api_revision"] == "2026-12-24"
-    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
-    assert f"(API revision {contract()['api_revision']}, {len(TOOLS)} tools" in readme
+    """Shop Bot 0.16.0 serves the offers and quantity tiers from API revision 2026-12-24: the 0.9.0 entry names
+    that revision and its tool count."""
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     entry = " ".join(changelog[changelog.index("## 0.9.0"):changelog.index("## 0.8.0")].split())
     assert "API revision 2026-12-24" in entry and "Shop Bot 0.16.0" in entry and "63 tools" in entry
+
+
+def test_free_items_and_alerts_come_with_api_revision_2026_12_25() -> None:
+    """Shop Bot 0.17.0 serves free items and the back-in-stock count from API revision 2026-12-25: the contract copy
+    has it, and the README and the 0.10.0 entry name the contract copy's revision and tool count."""
+    assert contract()["api_revision"] == "2026-12-25"
+    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
+    assert f"(API revision {contract()['api_revision']}, {len(TOOLS)} tools" in readme
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    entry = " ".join(changelog[changelog.index("## 0.10.0"):changelog.index("## 0.9.0")].split())
+    assert "API revision 2026-12-25" in entry and "Shop Bot 0.17.0" in entry and "64 tools" in entry
 
 
 OFFER_TOOLS = ("list_offers", "get_offer", "create_offer", "end_offer", "set_qty_tiers")
@@ -610,3 +620,33 @@ def test_offer_names_are_untrusted_merchant_text() -> None:
 
 def test_the_live_check_reads_the_offers_when_the_token_lists_them() -> None:
     assert "list_offers" in _live_check().NO_ARGUMENT_TOOLS
+
+
+def test_the_free_item_and_alert_tools_have_their_scopes_inputs_and_hints() -> None:
+    """API revision 2026-12-25 adds one read, `get_item_stock_alerts` (`inventory:read`), and takes a price of 0 in
+    the item writes, with `free_requires_news`. Nothing here needs a new scope: 0 is a price (`pricing:write`)."""
+    scopes = contract()["scopes"]
+    assert scopes["get_item_stock_alerts"] == scopes["get_item_stock"] == "inventory:read"
+    assert TOOLS["get_item_stock_alerts"]["annotations"]["readOnlyHint"] is True
+    assert _inputs("get_item_stock_alerts") == ({"item_id"}, {"item_id"})
+    count = TOOLS["get_item_stock_alerts"]["outputSchema"]
+    assert set(count["properties"]) == set(count["required"]) == {"item_id", "title", "waiting", "out_of_stock"}
+    assert "never who they are" in TOOLS["get_item_stock_alerts"]["description"]
+    assert "never who" in count["properties"]["waiting"]["description"]
+    create = TOOLS["create_item"]["inputSchema"]["properties"]
+    update = TOOLS["update_item"]["inputSchema"]["properties"]
+    assert create["price_stars"]["minimum"] == 0
+    assert [option.get("minimum") for option in update["price_stars"]["anyOf"]] == [0, None]
+    assert create["free_requires_news"] == {"type": "boolean"}
+    assert update["free_requires_news"] == {"anyOf": [{"type": "boolean"}, {"type": "null"}]}
+    assert "free_requires_news" not in TOOLS["create_item"]["inputSchema"].get("required", [])
+    assert "A price of 0 makes it free" in TOOLS["create_item"]["description"]
+    for needle in ("A price of 0 makes the item free", "(400 not_free)", "(a free item's included) needs the owner's"):
+        assert needle in TOOLS["update_item"]["description"], needle
+    for tool, fields in (("get_item", ("free", "free_requires_news")), ("get_order", ("free",)),
+                         ("list_orders", ("free",))):
+        schema = json.dumps(TOOLS[tool]["outputSchema"])
+        for field in fields:
+            assert f'"{field}"' in schema, (tool, field)
+    assert '"free"' not in json.dumps(TOOLS["list_items"]["outputSchema"])  # a list row reads price_stars 0
+    assert "get_item_stock_alerts" not in _live_check().NO_ARGUMENT_TOOLS  # it needs an item_id
