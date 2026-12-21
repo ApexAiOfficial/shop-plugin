@@ -5,6 +5,46 @@ All notable changes to this plugin are documented here. The format follows
 
 ## Unreleased
 
+## 0.9.0
+
+Follows the store's timed sales and quantity discounts (Shop Bot 0.16.0, API revision 2026-12-24): 63 tools,
+from 58. A store on an earlier revision lists none of the new tools, and the skills say so.
+
+- **Timed sales.** `list_offers` and `get_offer` (`catalog:read`) read the store's sales: terms, status, units
+  sold, held and left under a cap, and the Stars they took off list prices. `create_offer` starts one on an item,
+  a category or the whole store, and `end_offer` ends one now or cancels one not started (`catalog:write` and
+  `pricing:write`). An offer's name is shown to buyers: the skills quote it as untrusted merchant text.
+- **Quantity discounts.** `set_qty_tiers` (`catalog:write` and `pricing:write`) replaces an item's quantity
+  tiers: up to 3, each a quantity and a percent off; an empty list clears them.
+- **The coupons skill** (now "Coupons, sales and broadcasts") teaches both, with how a buyer's price is made:
+  offers never stack (the best live one applies), the item's tier comes off after it and a coupon off the whole
+  order, a unit never falls below 1 Star, and membership plans, members-only items and orders paid outside
+  Telegram are never discounted.
+- **The measure.** Every price write is measured at the lowest price a buyer could reach (the best sale live or
+  upcoming, the item's top quantity tier, the deepest coupon a buyer could use); a deep one answers
+  `pending_approval` and waits for the owner's Approve in Telegram. Ending a sale, clearing tiers and lowering a
+  tier are always direct, and price changes a manager makes in the store bot's chat are measured the same way.
+  The overview defines a deep price once, and `references/approvals.md`, the catalog skill, the coupon rules and
+  both READMEs say the same. The contract's `create_coupon` and `update_coupon` now name the measure, so every
+  approval tool is described as one by the contract itself.
+- **Suspension.** A suspended store refuses a new sale and deeper tiers (`store_suspended`); ending a sale and
+  clearing or lowering tiers still work (`references/limits.md`, `references/errors.md`).
+- **Item and order fields.** The catalog skill reads `get_item`'s `offer` (the live sale, or null) and
+  `qty_tiers`; the orders skill reads each order line's `list_unit_price_stars` and `offer_id` (both null when
+  nothing lowered the line).
+- **No new scope.** A token created now lists Full 63 tools (62 for a Full token created before the staff list,
+  53 before reviews and custom orders), Catalog and stock 48 (44 before reviews and custom orders), Read-only 23
+  (19 before them) and Support 20.
+- **The overview's tool table** names each tool without its arguments (the host shows each tool's schema, and
+  the task skills show the calls), so the overview stays under its word limit with five more tools.
+- **The contract copy** moves to API revision 2026-12-24 and adds the five tools; `contracts/MANIFEST.json` is
+  synced with `tools/sync_contract.py`.
+- **`tools/live_check.py`** also calls `list_offers` when the store lists it exactly as the contract defines it.
+- **Tests** pin the new tools' scopes, inputs, hints and descriptions, the untrusted offer name, the tool count
+  of each preset in every scopes version, the result fields the skills read, the coupons skill's sale rules, the
+  measure and suspension in the references, and the contract's revision, 2026-12-24, which the README and this
+  entry name.
+
 ## 0.8.0
 
 Follows the store's staff roles (Shop Bot 0.15.0, API revision 2026-12-23): 58 tools, from 57. The new tool

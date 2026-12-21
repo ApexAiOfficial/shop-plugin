@@ -6,9 +6,16 @@ rewrite a change to avoid one.
 
 ## Prices and bundles
 
-- a price cut to less than half of the reference price: the current price, or the highest price before
-  API price cuts in the last 24 hours (`update_item`, `update_variant`, `reprice_items`,
-  `set_membership_price`);
+Every price write is measured at the lowest price a buyer could reach: the best offer live or upcoming on an
+item, then its top quantity tier, then the deepest coupon a buyer could use. Offers never stack, a unit never
+falls below 1 Star, and membership plans are never discounted. Changes still waiting for approval count as made.
+
+- a price cut, so measured, to less than half of the reference price: the current price, or the highest price
+  before API price cuts in the last 24 hours (`update_item`, `update_variant`, `reprice_items`); a membership
+  plan's price cut to less than half (`set_membership_price`);
+- a new sale that takes any price a buyer pays under half of its price of the last 24 hours, or a bundle
+  under half of what its items sell for apart (`create_offer`), and quantity tiers that do the same
+  (`set_qty_tiers`);
 - a new variant priced under half of the cheapest variant on sale, or of the item's price when it has none
   (`add_variant`);
 - an item added to a bundle that leaves the bundle priced under half of what its items sell for apart
@@ -16,10 +23,16 @@ rewrite a change to avoid one.
 - a raise of what buyers pay for an item that leaves a bundle holding it under that half (`update_item`,
   `reprice_items`, `add_variant`, `update_variant`); other raises are direct.
 
+Ending a sale, clearing quantity tiers and lowering a tier are always direct (`end_offer`, `set_qty_tiers`).
+Price changes a manager makes in the store bot's chat are measured the same way and wait for the owner's
+Approve in Telegram.
+
 ## Coupons
 
 - a large coupon: `pct_off` 50 or more, unlimited uses, or more than 1,000 uses (`create_coupon`, and
-  `update_coupon` when it widens one).
+  `update_coupon` when it widens one);
+- a coupon that, after the sales and quantity tiers, takes any price a buyer pays under half of its price of
+  the last 24 hours (`create_coupon`, and `update_coupon` when it makes one usable again).
 
 ## Contact details
 

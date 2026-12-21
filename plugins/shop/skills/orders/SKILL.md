@@ -21,8 +21,10 @@ tool is available, load the setup skill.
 - `list_orders` returns 25 orders a page, newest first, each with `id`, `status` (`paid`, `refunded`,
   `processing` or `pending`), `total_stars`, `created_at`, `paid_at` and `buyer_tg_user_id` (null without
   `customers:read`). `since` and `until` are RFC 3339 times at most 92 days apart.
-- `get_order(order_id)` adds `items` (`title`, `quantity`, `unit_price_stars`), `subtotal_stars`,
-  `coupon_discount_stars`, `referral_discount_stars`, `receipts` (`charge` masked, `amount_stars`, `state`),
+- `get_order(order_id)` adds `items` (`title`, `quantity`, `unit_price_stars`, plus `list_unit_price_stars`,
+  the price of one before a sale or a quantity discount lowered it, and `offer_id`, the sale it was bought at:
+  both null when nothing lowered the line), `subtotal_stars`, `coupon_discount_stars` (the coupon comes off the
+  whole order, after the lines), `referral_discount_stars`, `receipts` (`charge` masked, `amount_stars`, `state`),
   `key_counts` (`delivered`, `revoked`; never the keys), `grants`, `refundable`, `refunded_at`,
   `refund_reason` and `refund_request` (`in_progress`, `requested_at`, `source`, `reason`).
 - `processing` means Telegram took the Stars and the order is not delivered yet; `pending` means not paid.

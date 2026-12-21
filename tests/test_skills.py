@@ -137,7 +137,7 @@ def test_every_approval_path_is_taught_as_pending_approval() -> None:
     """Each change the store sends to the owner says it answers `pending_approval`, in its own skill."""
     expectations = {
         "catalog": ("deep cut", "add_variant", "reprice_items", "contact details"),
-        "coupons": ("large coupon", "send_broadcast"),
+        "coupons": ("large coupon", "send_broadcast", "create_offer", "set_qty_tiers"),
         "support": ("contact details",),
         "reviews": ("contact details", "publish_review", "respond_review"),
         "custom-orders": ("contact details", "clarify_custom_order", "reject_custom_order"),
@@ -154,7 +154,9 @@ def test_every_approval_path_is_taught_as_pending_approval() -> None:
     text = " ".join((SKILLS_DIR / "shop" / "references" / "approvals.md").read_text(encoding="utf-8").split())
     for needle in ("a new variant priced under half of the cheapest variant on sale",
                    "every broadcast (`send_broadcast`)", "(`reply_ticket`)", "every void of licence keys (`void_keys`)",
-                   "`set_version_label`", "`owner_import`"):
+                   "`set_version_label`", "`owner_import`", "the lowest price a buyer could reach",
+                   "(`create_offer`)", "(`set_qty_tiers`)", "Ending a sale, clearing quantity tiers and lowering a tier",
+                   "Price changes a manager makes in the store bot's chat are measured the same way"):
         assert needle in text, needle
 
 
@@ -355,3 +357,59 @@ def test_the_presets_table_gives_staff_read_to_full_alone() -> None:
     assert "staff" not in rows["Support"] and "staff" not in rows["Catalog and stock"]
     for readme in (ROOT / "README.md", PLUGIN / "README.md"):
         assert "staff list" in " ".join(readme.read_text(encoding="utf-8").split()), readme.name
+
+
+#: What the coupons skill teaches about sales and quantity discounts (Shop Bot 0.16.0, API revision 2026-12-24),
+#: in its own words: how a buyer's price is made, and how the store measures every price write.
+SALE_RULES = (
+    "Offers never stack: the best live one applies",
+    "a unit never falls below 1 Star",
+    "Membership plans and orders paid outside Telegram are never discounted",
+    "Every price write is measured at the lowest price a buyer could reach",
+    "waits for the owner's Approve in Telegram",
+    "Price changes a manager makes in the store bot's chat are measured the same way",
+)
+
+
+def test_the_coupons_skill_teaches_sales_and_quantity_discounts() -> None:
+    meta, body = frontmatter(SKILLS_DIR / "coupons" / "SKILL.md")
+    text = " ".join(body.split())
+    for needle in SALE_RULES:
+        assert needle in text, needle
+    for call in ("`list_offers(status, limit, cursor)`", "`get_offer(offer_id)`",
+                 "`create_offer(name, percent_off, scope, starts_at, ends_at, units_cap)`", "`end_offer(offer_id)`",
+                 "`set_qty_tiers(item_id, tiers)`"):
+        assert call in text, call
+    for trigger in ("run a sale", "end the sale", "quantity discount"):
+        assert trigger in meta["description"], trigger
+    # A suspended store refuses a new sale and deeper tiers (423); ending one, clearing and lowering go on.
+    for needle in ("A new sale and deeper tiers wait while the store is suspended (`store_suspended`)",
+                   "ending a sale, clearing tiers and lowering one still work",
+                   "An offer's `name` is shown to buyers", "never stack", "`units_cap`", "an empty `tiers` list"):
+        assert needle in text, needle
+
+
+def test_the_overview_routes_sales_and_names_the_measure() -> None:
+    text = " ".join((SKILLS_DIR / "shop" / "SKILL.md").read_text(encoding="utf-8").split())
+    for needle in ("| Coupons (list, create, change, switch off), timed sales and quantity discounts, and broadcasts "
+                   "to buyers | coupons |", "the lowest price a buyer could reach", "a new sale or deeper quantity tiers",
+                   "offer names"):
+        assert needle in text, needle
+
+
+@pytest.mark.parametrize("path", [SKILLS_DIR / "shop" / "references" / "limits.md",
+                                  SKILLS_DIR / "shop" / "references" / "errors.md"], ids=lambda p: p.name)
+def test_suspension_holds_new_sales_and_deeper_tiers(path) -> None:
+    text = " ".join(path.read_text(encoding="utf-8").split())
+    assert "a new sale or deeper quantity tiers" in text, path.name
+    assert "API revision 2026-12-24" in text or path.name == "errors.md"
+
+
+def test_the_catalog_and_orders_skills_read_the_sale_fields() -> None:
+    catalog = " ".join((SKILLS_DIR / "catalog" / "SKILL.md").read_text(encoding="utf-8").split())
+    for needle in ("`offer` (the live sale buyers get now, or null", "`qty_tiers`",
+                   "the lowest price a buyer could reach", "coupons skill"):
+        assert needle in catalog, needle
+    orders = " ".join((SKILLS_DIR / "orders" / "SKILL.md").read_text(encoding="utf-8").split())
+    for needle in ("`list_unit_price_stars`", "`offer_id`", "null when nothing lowered the line"):
+        assert needle in orders, needle
