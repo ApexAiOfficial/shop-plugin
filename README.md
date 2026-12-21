@@ -10,7 +10,7 @@ the plugin.
 
 | | |
 | --- | --- |
-| Version | 0.5.0 ([changelog](CHANGELOG.md)) |
+| Version | 0.7.0 ([changelog](CHANGELOG.md)) |
 | Status | Reads and changes, with confirmations and Telegram approvals enforced by the store |
 | Stores | ApexAi-operated Shop Bot stores, opened in @ApexAiStores_bot on Telegram |
 | Hosts | Claude Code only: the claude.ai apps (chat and Cowork) load the skills but not the store's tools. Codex and other MCP clients: [docs/other-clients.md](docs/other-clients.md) |
@@ -70,7 +70,7 @@ claude plugin install shop@shop-plugin
 
 Or in one step inside a Claude Code session: `/plugin install shop --marketplace ApexAiOfficial/shop-plugin`.
 
-To pin a release: `claude plugin marketplace add ApexAiOfficial/shop-plugin#v0.6.0`.
+To pin a release: `claude plugin marketplace add ApexAiOfficial/shop-plugin#v0.7.0`.
 
 ## Configure
 
@@ -109,13 +109,13 @@ token's scopes and its expiry. `/mcp` shows the `shop` server and its state.
 | --- | --- |
 | `shop` | What the plugin can do, which tool does what, scopes, levels, limits and error codes |
 | `setup` | Connecting, checking the connection, token presets and problems |
-| `store-health` | What needs attention: payments waiting for an operator, low stock, open tickets |
+| `store-health` | What needs attention: payments waiting for an operator, low stock, open tickets; what the store does for buyers |
 | `sales` | Revenue, top items, a period compared with the one before |
 | `catalog` | Finding, creating, editing, pricing, publishing, moving and deleting items and categories; variants, bundles, product files, version labels |
-| `memberships` | Membership plans: price changes (new joins only; live members keep their price), switching a plan on or off |
+| `memberships` | Membership plans: price changes (new joins only; live members keep their price), switching a plan on or off; paid channels and groups (read only) |
 | `coupons` | Listing, creating and changing coupons; broadcasts to buyers |
 | `stock` | Licence-key counts, key imports (staged, then committed), voiding unsold keys, releasing held keys |
-| `orders` | One order, a buyer's orders, open Stars receipts, a refund's state |
+| `orders` | One order, a buyer's orders, open Stars receipts, a refund's state; orders paid outside Telegram (read only) |
 | `support` | Open tickets, replies and closing, restoring an order's downloads |
 | `reviews` | The review moderation queue, publishing, rejecting or hiding reviews by your rules, responding to buyers |
 | `custom-orders` | Custom-order requests: reading briefs, asking the buyer a question, rejecting a request |
@@ -137,6 +137,8 @@ token's scopes and its expiry. `/mcp` shows the `shop` server and its state.
 - "Ask the buyer of custom order 7 which file format they need." (Claude shows the question and what the
   buyer will be told, and sends it only after you agree.)
 - "Raise the VIP membership to 300 Stars a month." / "Set item 12's version label to v2.1."
+- "Which of my paid channels can't be sold right now, and why?" / "List this week's TON orders that are paid
+  but not claimed yet."
 
 ## How changes work
 
@@ -176,8 +178,8 @@ Claude Code names them `mcp__plugin_shop_shop__<tool>`. The store lists only the
 | `get_store` | any token | read |
 | `get_approval` | any token with a write scope | read |
 | `needs_attention`, `sales_summary` | `reports:read` | read |
-| `list_orders`, `get_order`, `list_payments` | `orders:read` (buyer ids and the buyer filter also need `customers:read`) | read |
-| `list_categories`, `list_items`, `get_item`, `list_membership_plans` | `catalog:read` | read |
+| `list_orders`, `get_order`, `list_payments`, `list_outside_orders`, `get_outside_order` | `orders:read` (buyer ids and the buyer filter also need `customers:read`) | read |
+| `list_categories`, `list_items`, `get_item`, `list_membership_plans`, `list_access_chats`, `get_outside_payments` | `catalog:read` | read |
 | `list_stock`, `get_item_stock` | `inventory:read` | read |
 | `list_coupons` | `coupons:read` | read |
 | `list_tickets`, `get_ticket` | `support:read` | read |
@@ -203,10 +205,12 @@ Claude Code names them `mcp__plugin_shop_shop__<tool>`. The store lists only the
 | `clarify_custom_order`, `reject_custom_order` | `custom_orders:write` | two-step; approval with contact details |
 
 The full definitions, with input and output schemas, are in
-[contracts/merchant-mcp-v1.json](contracts/merchant-mcp-v1.json) (API revision 2026-11-05, 53 tools: the reads, and
-every change in the tables above, approvals, broadcasts, variants, bundles, file requests, repricing, reviews,
-custom orders, membership plans and version labels included).
-Licence-key text, product files, full charge ids and tokens are never returned.
+[contracts/merchant-mcp-v1.json](contracts/merchant-mcp-v1.json) (API revision 2026-12-22, 57 tools: the reads, paid channels and groups and orders paid outside Telegram
+included, and every change in the tables above, approvals, broadcasts, variants, bundles, file requests,
+repricing, reviews, custom orders, membership plans and version labels included).
+Licence-key text, product files, full charge ids, claim links, secrets and tokens are never returned. Paid
+chats and outside payments are read only: the owner links chats, sets up outside payments and refunds
+outside orders in Telegram. A store on an older API revision does not list the newer tools.
 
 ## Troubleshooting
 
@@ -267,7 +271,7 @@ claude plugin uninstall shop@shop-plugin
 claude plugin marketplace remove shop-plugin
 ```
 
-A marketplace added with a release tag (for example `#v0.6.0`) stays on that release when you update it.
+A marketplace added with a release tag (for example `#v0.7.0`) stays on that release when you update it.
 
 To stop access at the source, revoke the token in `/apitoken`: it stops working at once.
 

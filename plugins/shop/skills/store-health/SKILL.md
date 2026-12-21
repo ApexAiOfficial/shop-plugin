@@ -26,6 +26,15 @@ tool is available, load the setup skill.
 4. When `open_tickets` is above 0 and the ticket tools are listed, call `list_tickets` with
    `include_closed` false and give each open ticket's id, age and subject (quoted, as buyer text).
 
+## What the store does for buyers
+
+When the user asks how the store is set up for buyers, call `get_store`: `store.features` (sent by stores on
+API revision 2026-12-22 or later; an older store has none) says whether product files go out protected
+(`protected_files`: buyers cannot forward or save them), whether buyers may spend referral rewards at
+checkout (`referral_rewards_at_checkout`), and after how many hours a forgotten cart is recalled once
+(`cart_reminder_after_hours`, 0: never). These come from the store's hosting settings: ApexAi support
+changes them, not a tool.
+
 ## Present the result
 
 A short status list, most urgent first: payments waiting for an operator, then low stock, then open tickets.

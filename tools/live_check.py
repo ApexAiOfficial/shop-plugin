@@ -22,7 +22,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTRACT = ROOT / "contracts" / "merchant-mcp-v1.json"
-NO_ARGUMENT_TOOLS = ("get_store", "needs_attention", "list_stock", "list_categories", "list_payments")
+NO_ARGUMENT_TOOLS = ("get_store", "needs_attention", "list_stock", "list_categories", "list_payments",
+                     "list_membership_plans", "list_access_chats", "get_outside_payments")
 
 
 class Store:

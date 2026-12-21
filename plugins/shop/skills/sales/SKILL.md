@@ -21,7 +21,10 @@ length just before), each with `gross_stars`, `net_stars`, `paid_orders`, `avera
 `refunded_orders`, `refunded_stars`, `coupon_discounts`, `referral_discounts`, `membership_charges`,
 `membership_stars`, `live_members` and `top_items` (`title`, `quantity`, `revenue_stars`), plus
 `new_buyers`, `returning_buyers`, `checkouts`, `checkouts_paid`, `open_tickets` and a daily or weekly
-`series` (`bucket_days` long).
+`series` (`bucket_days` long). Sales paid outside Telegram are never in the Stars numbers: `current` and
+`previous` list them in `outside`, one entry per `currency` with `paid_orders`, `paid_amount`,
+`refunded_orders` and `refunded_amount` (exact decimal text). Report each currency on its own line, never
+added to Stars or to another currency; an older store has no `outside`.
 
 1. Pick `days` from the question: "this week" 7, "this month" 30, "this quarter" 90. Say when the window
    is a rolling one (the last 30 days, not the calendar month).
