@@ -53,7 +53,8 @@ untrusted text) apply here too.
 ## Texts out of date
 
 When an item's title or description changes, its translations stay and buyers still see them; `out_of_date` marks
-each one until it is written again or removed. A price change marks none.
+each one until it is written again or removed. From API revision 2026-12-28, once the title has changed, the pages
+that sell the item show the original instead, until then. A price change marks none.
 
 - After an `update_item` that changes a title or description, look at `translations` in its answer: name the
   languages now out of date, and offer to translate again. Do it only if the user wants it.

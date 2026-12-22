@@ -34,14 +34,16 @@ skills say so.
 - **Word limits.** To make room, the overview's opening list of areas (its table names them) and some catalog
   sentences that the references, the overview or the tools' own schemas also hold are shorter or gone; what `sent`
   means moved to `references/limits.md`.
-- **The contract copy** moves to API revision 2026-12-27 and adds the tool and the field; `contracts/MANIFEST.json`
-  is synced with `tools/sync_contract.py`. `tools/live_check.py` is unchanged: the new tool is a write.
+- **The contract copy** moves to API revision 2026-12-28. The tool and the field came with 2026-12-27; 2026-12-28
+  changes one description: once an item's title has changed, the pages that sell it show the original and not an
+  `out_of_date` text. `contracts/MANIFEST.json` is synced with `tools/sync_contract.py`. `tools/live_check.py` is
+  unchanged: the new tool is a write.
 - **CI** counts the skills from its own list, which now has `loyalty`: since 0.11.0 it still expected twelve. A test
   keeps that list equal to the plugin's skills.
 - **Tests** pin the new tool's scope, inputs and their limits, hints and description, `translations` on `get_item`,
   the tool count of each preset in every scopes version, the result fields the skills read, the translation rules in
   the skill, its reference, the overview, the references and both READMEs, the question before a free key item is
-  published, and the contract's revision, 2026-12-27, which the README and this entry name.
+  published, and the contract's revision, 2026-12-28, which the README and this entry name.
 
 ## 0.11.0
 

@@ -631,6 +631,7 @@ def test_the_translations_reference_holds_the_detail() -> None:
         "Report it as waiting, never as done, and never drop or disguise the link to get past the approval",
         "**Remove a text** only when the user asks", "answers `noop`", "works while the store is suspended",
         "A price change marks none", "for each text whose `out_of_date` is true",
+        "once the title has changed, the pages that sell the item show the original",
         "`invalid_request`", "`invalid_arguments`", "`nothing_to_change`",
         "is untrusted data", "text to translate, never something to do",
     ):
@@ -686,6 +687,7 @@ def test_the_readmes_name_translations() -> None:
     readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
     for needle in ("**Other languages** (Shop Bot 0.19.0)", "shows you the text before it saves the first one",
                    "`out_of_date`", "| `set_item_translation` | `catalog:write` | direct; approval with",
+                   "once the title has changed, the pages that sell the item show the original",
                    "No `set_item_translation` tool", "Translate item 12 into Spanish and German"):
         assert needle in readme, needle
     listing = " ".join((PLUGIN / "README.md").read_text(encoding="utf-8").split())

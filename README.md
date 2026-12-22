@@ -210,7 +210,8 @@ Buyers who read that language see them; the others see the original. Claude read
 translates it one language at a time, keeps prices, links, brand names and placeholders as they are, and shows you
 the text before it saves the first one with `set_item_translation`. The text replaces the whole one there was in that
 language, and a title or description left out shows the original's. When you change the original later, the texts
-stay, and `get_item` marks each one `out_of_date` until it is written again. A text with a link or contact details
+stay, and `get_item` marks each one `out_of_date` until it is written again; from API revision 2026-12-28, once the
+title has changed, the pages that sell the item show the original meanwhile. A text with a link or contact details
 waits for your Approve.
 
 A create, reply or download restore repeated with identical arguments within 10 minutes answers the first
@@ -265,7 +266,7 @@ contact details also waits for the owner's approval.
 | `clarify_custom_order`, `reject_custom_order` | `custom_orders:write` | two-step; approval with contact details |
 
 The full definitions, with input and output schemas, are in
-[contracts/merchant-mcp-v1.json](contracts/merchant-mcp-v1.json) (API revision 2026-12-27, 66 tools: the reads,
+[contracts/merchant-mcp-v1.json](contracts/merchant-mcp-v1.json) (API revision 2026-12-28, 66 tools: the reads,
 paid channels and groups, orders paid outside Telegram, the staff list, timed sales and the back-in-stock count
 included, and every change
 in the tables above, approvals, broadcasts, variants, bundles, file requests, repricing, sales and quantity

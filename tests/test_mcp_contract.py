@@ -588,14 +588,15 @@ def test_loyalty_points_come_with_api_revision_2026_12_26() -> None:
 
 
 def test_translations_come_with_api_revision_2026_12_27() -> None:
-    """Shop Bot 0.19.0 serves item texts in other languages from API revision 2026-12-27: the contract copy has it, and
-    the README and the 0.12.0 entry name the contract copy's revision and tool count."""
-    assert contract()["api_revision"] == "2026-12-27"
+    """Shop Bot 0.19.0 serves item texts in other languages from API revision 2026-12-27; the contract copy is the next
+    revision, and the README and the 0.12.0 entry name the copy's revision and tool count."""
+    assert contract()["api_revision"] == "2026-12-28"
     readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
     assert f"(API revision {contract()['api_revision']}, {len(TOOLS)} tools" in readme
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     entry = " ".join(changelog[changelog.index("## 0.12.0"):changelog.index("## 0.11.0")].split())
     assert "API revision 2026-12-27" in entry and "Shop Bot 0.19.0" in entry and "66 tools" in entry
+    assert f"moves to API revision {contract()['api_revision']}" in entry
 
 
 OFFER_TOOLS = ("list_offers", "get_offer", "create_offer", "end_offer", "set_qty_tiers")
@@ -728,7 +729,8 @@ def test_the_translation_tool_has_its_scope_inputs_and_hints() -> None:
         assert name not in tool["description"], name
     text = TOOLS["get_item"]["outputSchema"]["$defs"]["ItemTranslation"]
     assert set(text["properties"]) == set(text["required"]) == {"lang", "title", "description", "out_of_date", "updated_at"}
-    assert "Buyers still see the text" in text["properties"]["out_of_date"]["description"]
+    assert ("Buyers still see the text, but once the title has changed, the pages that sell the item show the original"
+            in text["properties"]["out_of_date"]["description"])
     assert "translations" not in TOOLS["get_item"]["outputSchema"]["required"]  # an older store sends none
     assert "translations" not in json.dumps(TOOLS["list_items"]["outputSchema"])
     assert "set_item_translation" not in _live_check().NO_ARGUMENT_TOOLS  # a write: the live check never calls it
