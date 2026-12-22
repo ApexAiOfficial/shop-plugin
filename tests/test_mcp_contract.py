@@ -46,7 +46,7 @@ APPROVAL_TOOLS = {"update_item", "add_variant", "update_variant", "update_bundle
                   "update_coupon", "reply_ticket", "send_broadcast", "publish_review", "respond_review",
                   "clarify_custom_order", "reject_custom_order", "set_membership_price", "create_category",
                   "update_category", "create_item", "create_bundle", "set_version_label", "void_keys",
-                  "create_offer", "set_qty_tiers", "update_loyalty"}
+                  "create_offer", "set_qty_tiers", "update_loyalty", "set_item_translation"}
 
 #: Tools whose contract keeps a `confirmation` input that the store no longer asks for: `void_keys` always
 #: answers pending_approval (the owner's Approve replaced the caller's confirmation), so its level is not two-step.
@@ -332,7 +332,8 @@ RESULT_FIELDS = {
     "get_item": ["description", "category_title", "delivery", "file", "stock", "variants", "bundle",
                  "members_only", "has_sales", "version", "publish_blocker", "available", "label", "is_active",
                  "file_status", "components", "ready", "name", "size", "mime", "offer", "qty_tiers",
-                 "percent_off", "ends_at", "unit_price_stars", "min_qty", "free", "free_requires_news"],
+                 "percent_off", "ends_at", "unit_price_stars", "min_qty", "free", "free_requires_news",
+                 "translations", "lang", "title", "out_of_date", "updated_at"],
     "get_order": ["items", "subtotal_stars", "coupon_discount_stars", "referral_discount_stars", "receipts",
                   "charge", "amount_stars", "state", "key_counts", "delivered", "revoked", "grants", "refundable",
                   "refunded_at", "refund_reason", "refund_request", "in_progress", "requested_at", "source",
@@ -402,6 +403,8 @@ RESULT_FIELDS = {
     "end_offer": [*ENVELOPE, "id", "status", "ended_at"],
     "set_qty_tiers": [*ENVELOPE, "item_id", "qty_tiers", "min_qty", "percent_off"],
     "update_loyalty": [*ENVELOPE, *LOYALTY_TERMS],
+    "set_item_translation": [*ENVELOPE, "translations", "lang", "title", "description", "out_of_date", "updated_at",
+                             "version"],
 }
 
 
@@ -482,6 +485,7 @@ def test_the_contract_is_plain_json_with_sorted_keys() -> None:
 #: Support is the same in every version. The offer tools (API revision 2026-12-24) need no new scope: every token
 #: with `catalog:read` lists the two reads, and every one with `catalog:write` the three writes. Nor does the
 #: back-in-stock count (API revision 2026-12-25): every token with `inventory:read` lists `get_item_stock_alerts`.
+#: Nor do item texts in other languages (API revision 2026-12-27): `catalog:read` reads them, `catalog:write` sets them.
 _READ_ONLY_V1 = ("catalog:read", "inventory:read", "orders:read", "reports:read", "coupons:read")
 _READ_ONLY = (*_READ_ONLY_V1, "reviews:read", "custom_orders:read")
 _SUPPORT = ("catalog:read", "orders:read", "support:read", "support:write", "fulfillment:write")
@@ -502,11 +506,11 @@ PRESETS = {
     ("Full", 2): _FULL_V2,
     ("Full", 1): _FULL_V1,
 }
-#: How many tools the store lists for each preset (Shop Bot 0.18.0's own tests pin the same counts for Read-only,
+#: How many tools the store lists for each preset (Shop Bot 0.19.0's own tests pin the same counts for Read-only,
 #: Catalog and stock and Full in each scopes version; Support, which has no `inventory:read`, is 20 in every version).
 PRESET_TOOL_COUNTS = {("Read-only", 3): 24, ("Read-only", 2): 24, ("Read-only", 1): 20, ("Support", 3): 20,
-                      ("Catalog and stock", 3): 50, ("Catalog and stock", 2): 50, ("Catalog and stock", 1): 46,
-                      ("Full", 3): 65, ("Full", 2): 64, ("Full", 1): 55}
+                      ("Catalog and stock", 3): 51, ("Catalog and stock", 2): 51, ("Catalog and stock", 1): 47,
+                      ("Full", 3): 66, ("Full", 2): 65, ("Full", 1): 56}
 
 
 def _listed(scopes: tuple[str, ...]) -> set[str]:
@@ -518,10 +522,10 @@ def _listed(scopes: tuple[str, ...]) -> set[str]:
 
 
 def test_each_preset_lists_the_stores_tool_count() -> None:
-    """65 tools for a Full token created now, 64 for one created before the staff list, 55 before reviews and
-    custom orders; Catalog and stock 50 (46 before reviews and custom orders), Read-only 24 (20 before them) and
+    """66 tools for a Full token created now, 65 for one created before the staff list, 56 before reviews and
+    custom orders; Catalog and stock 51 (47 before reviews and custom orders), Read-only 24 (20 before them) and
     Support 20."""
-    assert len(TOOLS) == 65
+    assert len(TOOLS) == 66
     assert [len(set(PRESETS[("Full", version)])) for version in (1, 2, 3)] == [14, 18, 19]
     assert {preset: len(_listed(scopes)) for preset, scopes in PRESETS.items()} == PRESET_TOOL_COUNTS
     assert set(_listed(PRESETS[("Full", 3)])) == set(TOOLS)
@@ -576,14 +580,23 @@ def test_free_items_and_alerts_come_with_api_revision_2026_12_25() -> None:
 
 
 def test_loyalty_points_come_with_api_revision_2026_12_26() -> None:
-    """Shop Bot 0.18.0 serves loyalty points from API revision 2026-12-26: the contract copy has it, and the README and
-    the 0.11.0 entry name the contract copy's revision and tool count."""
-    assert contract()["api_revision"] == "2026-12-26"
-    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
-    assert f"(API revision {contract()['api_revision']}, {len(TOOLS)} tools" in readme
+    """Shop Bot 0.18.0 serves loyalty points from API revision 2026-12-26: the 0.11.0 entry names that revision and its
+    tool count."""
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     entry = " ".join(changelog[changelog.index("## 0.11.0"):changelog.index("## 0.10.0")].split())
     assert "API revision 2026-12-26" in entry and "Shop Bot 0.18.0" in entry and "65 tools" in entry
+
+
+def test_translations_come_with_api_revision_2026_12_27() -> None:
+    """Shop Bot 0.19.0 serves item texts in other languages from API revision 2026-12-27; the contract copy is the next
+    revision, and the README and the 0.12.0 entry name the copy's revision and tool count."""
+    assert contract()["api_revision"] == "2026-12-28"
+    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
+    assert f"(API revision {contract()['api_revision']}, {len(TOOLS)} tools" in readme
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    entry = " ".join(changelog[changelog.index("## 0.12.0"):changelog.index("## 0.11.0")].split())
+    assert "API revision 2026-12-27" in entry and "Shop Bot 0.19.0" in entry and "66 tools" in entry
+    assert f"moves to API revision {contract()['api_revision']}" in entry
 
 
 OFFER_TOOLS = ("list_offers", "get_offer", "create_offer", "end_offer", "set_qty_tiers")
@@ -690,3 +703,41 @@ def test_the_loyalty_tool_has_its_scopes_inputs_and_hints() -> None:
     assert (spent["type"], spent["default"], spent["minimum"]) == ("integer", 0, 0)
     assert "loyalty_points" not in json.dumps(TOOLS["list_orders"]["outputSchema"])
     assert "update_loyalty" not in _live_check().NO_ARGUMENT_TOOLS  # a write: the live check never calls it
+
+
+def test_the_translation_tool_has_its_scope_inputs_and_hints() -> None:
+    """API revision 2026-12-27 adds one write, `set_item_translation` (`catalog:write` alone: a text is no price): one
+    language a call, a text or `remove`, and the item's `version`, which the schema leaves optional (a removal has
+    none). It never previews; a text with a link or contact details waits for the owner. `get_item` carries the texts,
+    `list_items` rows none."""
+    assert contract()["scopes"]["set_item_translation"] == "catalog:write"
+    tool = TOOLS["set_item_translation"]
+    assert _inputs("set_item_translation") == ({"item_id", "lang", "title", "description", "version", "remove"},
+                                               {"item_id", "lang"})
+    inputs = tool["inputSchema"]["properties"]
+    assert (inputs["lang"]["minLength"], inputs["lang"]["maxLength"]) == (2, 12)
+    assert {name: inputs[name]["anyOf"][0]["maxLength"] for name in ("title", "description")} == {
+        "title": 200, "description": 3500}
+    assert inputs["remove"] == {"type": "boolean"}
+    hints = tool["annotations"]
+    assert (hints["readOnlyHint"], hints["destructiveHint"], hints["idempotentHint"]) == (False, True, True)
+    for needle in ("a field left empty shows the original", "Send the version get_item returned with the original",
+                   "the answer is a conflict", "The store's default language is the original itself",
+                   "get_item marks it out_of_date", "A text with a link or contact details needs the owner's approval"):
+        assert needle in tool["description"], needle
+    for name in ("pricing:write", "suspended"):
+        assert name not in tool["description"], name
+    text = TOOLS["get_item"]["outputSchema"]["$defs"]["ItemTranslation"]
+    assert set(text["properties"]) == set(text["required"]) == {"lang", "title", "description", "out_of_date", "updated_at"}
+    assert ("Buyers still see the text, but once the title has changed, the pages that sell the item show the original"
+            in text["properties"]["out_of_date"]["description"])
+    assert "translations" not in TOOLS["get_item"]["outputSchema"]["required"]  # an older store sends none
+    assert "translations" not in json.dumps(TOOLS["list_items"]["outputSchema"])
+    assert "set_item_translation" not in _live_check().NO_ARGUMENT_TOOLS  # a write: the live check never calls it
+
+
+def test_no_tool_lists_the_stores_languages() -> None:
+    """The translations reference says so, and tells the agent to ask the user. A contract that starts listing them
+    fails here, before that sentence goes stale."""
+    store = json.dumps(TOOLS["get_store"]["outputSchema"]).lower()
+    assert "language" not in store and "locale" not in store

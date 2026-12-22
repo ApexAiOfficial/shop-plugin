@@ -8,8 +8,7 @@ description: This skill should be used when the user asks "what can the Shop Bot
 Shop Bot is a Telegram store for digital goods (files, licence keys, memberships) priced in Telegram Stars
 (`XTR`, whole numbers: `price_stars`, `total_stars`). ApexAi operates each store. The plugin connects to its
 MCP server with an API token the owner creates in Telegram. The tools read the store and, when the token's
-scopes allow, change it: catalog, prices, sales, loyalty points, membership plans, coupons, licence-key stock,
-support replies, download restores, broadcasts, reviews and custom-order requests.
+scopes allow, change it.
 
 ## Tools
 
@@ -31,7 +30,7 @@ the second passes it once the user agrees); **approval** (the store owner taps A
 | `get_outside_payments` | The outside page: on or off, ways to pay (never a secret), prices | `catalog:read` | read |
 | `list_categories` | Categories (hidden ones too) with item counts | `catalog:read` | read |
 | `list_items` | Item search: title words or `#id`, by category or status | `catalog:read` | read |
-| `get_item` | One item: text, price, `version`, version label, status, delivery, stock, variants, bundle, sale, quantity tiers | `catalog:read` | read |
+| `get_item` | One item: text, price, `version`, version label, status, delivery, stock, variants, bundle, sale, quantity tiers, translations | `catalog:read` | read |
 | `list_membership_plans` | Membership plans: price, on or off, live members, members-only items | `catalog:read` | read |
 | `list_access_chats` | Paid channels and groups: the bot's rights, what sells each, members | `catalog:read` | read |
 | `list_offers` | Timed sales: live and upcoming, or all | `catalog:read` | read |
@@ -62,6 +61,7 @@ the second passes it once the user agrees); **approval** (the store owner taps A
 | `update_bundle` | Add or remove one bundle component | `catalog:write` (+ `pricing:write` to add) | direct; approval when an add makes a deep price |
 | `request_product_file` | Asks the owner in Telegram for the item's file (a new prompt on every call) | `catalog:write` | direct |
 | `set_version_label` | The version label buyers see on an item ("" clears it) | `catalog:write` | direct; approval with contact details |
+| `set_item_translation` | Set or remove an item's text in another language | `catalog:write` | direct; approval with contact details |
 | `reprice_items` | Up to 100 price changes at once | `catalog:write` + `pricing:write` | two-step; approval if any price is deep |
 | `set_membership_price` | A plan's price for new joins and rejoins | `catalog:write` + `pricing:write` | two-step; approval for a deep price cut |
 | `set_membership_active` | Switch a plan on or off | `catalog:write` | direct to switch on; two-step to switch off |
@@ -88,8 +88,8 @@ the second passes it once the user agrees); **approval** (the store owner taps A
 
 Token presets (Read-only, Support, Catalog and stock, Full), their scopes and what an older token lacks:
 `references/limits.md`. Without `customers:read`, buyer ids come back as `null`. A tool the store does not offer
-yet is not listed for any token. When changes through the API are off for the store, only reads are listed, and
-a new token does not help.
+yet is not listed for any token, nor is any change tool while changes through the API are off: a new token does
+not help.
 
 ## Pick the skill
 
@@ -98,7 +98,7 @@ a new token does not help.
 | Connect the plugin, or fix a token or connection problem | setup |
 | What needs attention today, payment health, low stock; the staff | store-health |
 | Revenue, top items, a period compared with the one before | sales |
-| Find, create, edit, price, publish, hide, move or delete items and categories; free items, variants, bundles, files, version labels | catalog |
+| Find, create, edit, price, publish, hide, move or delete items and categories; free items, variants, bundles, files, version labels, translations | catalog |
 | Membership plans: list them, change a plan's price, switch a plan on or off; paid channels and groups | memberships |
 | Coupons (list, create, change, switch off), timed sales and quantity discounts, and broadcasts to buyers | coupons |
 | Loyalty points and their terms | loyalty |
