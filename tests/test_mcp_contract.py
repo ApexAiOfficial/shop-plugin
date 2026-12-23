@@ -40,13 +40,16 @@ PENDING_TOOLS: dict[str, dict] = {}
 #: What the contract's schema does not encode (its tool descriptions say it in prose), as the overview's tool
 #: table must state it: the tools that also need pricing:write, and those a change can send for the owner's
 #: approval.
+#: The customer writes also need customers:read, which their descriptions say.
+CUSTOMER_WRITES = ("tag_customer", "untag_customer", "add_customer_note", "block_customer", "unblock_customer")
 PRICING_TOOLS = {"create_item", "update_item", "add_variant", "update_variant", "create_bundle", "update_bundle",
                  "reprice_items", "set_membership_price", "create_offer", "end_offer", "set_qty_tiers", "update_loyalty"}
 APPROVAL_TOOLS = {"update_item", "add_variant", "update_variant", "update_bundle", "reprice_items", "create_coupon",
                   "update_coupon", "reply_ticket", "send_broadcast", "publish_review", "respond_review",
                   "clarify_custom_order", "reject_custom_order", "set_membership_price", "create_category",
                   "update_category", "create_item", "create_bundle", "set_version_label", "void_keys",
-                  "create_offer", "set_qty_tiers", "update_loyalty", "set_item_translation"}
+                  "create_offer", "set_qty_tiers", "update_loyalty", "set_item_translation",
+                  "block_customer", "unblock_customer"}
 
 #: Tools whose contract keeps a `confirmation` input that the store no longer asks for: `void_keys` always
 #: answers pending_approval (the owner's Approve replaced the caller's confirmation), so its level is not two-step.
@@ -59,10 +62,10 @@ CONFIRMATION_RETIRED = {"void_keys"}
 APPROVAL_NOT_IN_CONTRACT: set[str] = set()
 
 #: The tools whose answers carry text from buyers or from outside the store (review and custom-order text, Telegram
-#: chat titles, a merchant site's order ids and refund reasons, the first names staff gave Telegram): each lists it in
+#: chat titles, a merchant site's order ids and refund reasons, the first names staff gave Telegram, their notes about a customer): each lists it in
 #: `untrusted_fields`, which the skills tell the agent to treat as data.
 BUYER_TEXT_TOOLS = {"list_reviews", "get_review", "list_custom_orders", "get_custom_order", "list_access_chats",
-                    "list_outside_orders", "get_outside_order", "list_staff"}
+                    "list_outside_orders", "get_outside_order", "list_staff", "get_customer"}
 
 #: Every answer of a tool that changes the store (the write envelope).
 ENVELOPE = ["status", "replayed", "noop", "result", "confirmation", "approval", "effect", "next"]
@@ -234,6 +237,7 @@ def test_the_overview_table_gives_every_tool_its_scope_and_level() -> None:
         else:
             assert scope.startswith(f"`{expected}`"), f"{name}: scope {scope!r}, the contract says {expected}"
         assert ("`pricing:write`" in scope) == (name in PRICING_TOOLS), f"{name}: pricing:write"
+        assert ("+ `customers:read`" in scope) == (name in CUSTOMER_WRITES), f"{name}: customers:read"
         assert (level == "read") == _reads(name), f"{name}: level {level!r}"
         has_confirmation = "confirmation" in _inputs(name)[0] and name not in CONFIRMATION_RETIRED
         assert ("two-step" in level) == has_confirmation, f"{name}: level {level!r}"
@@ -403,6 +407,15 @@ RESULT_FIELDS = {
     "end_offer": [*ENVELOPE, "id", "status", "ended_at"],
     "set_qty_tiers": [*ENVELOPE, "item_id", "qty_tiers", "min_qty", "percent_off"],
     "update_loyalty": [*ENVELOPE, *LOYALTY_TERMS],
+    "list_customers": ["data", "next_cursor", "tag", "total", "tg_user_id", "tags", "blocked"],
+    "get_customer": ["untrusted_fields", "tg_user_id", "tags", "notes", "body", "author", "created_at", "notes_total",
+                     "blocked", "blocked_at"],
+    "tag_customer": [*ENVELOPE, "tg_user_id", "tag", "tags"],
+    "untag_customer": [*ENVELOPE, "tg_user_id", "tag", "tags"],
+    "add_customer_note": [*ENVELOPE, "tg_user_id", "note_id"],
+    "block_customer": [*ENVELOPE, "blocked", "tickets_closed", "custom_orders_cancelled", "custom_orders_left_open",
+                       "renewals_stopped", "access_ended"],
+    "unblock_customer": [*ENVELOPE, "tg_user_id", "blocked"],
     "set_item_translation": [*ENVELOPE, "translations", "lang", "title", "description", "out_of_date", "updated_at",
                              "version"],
 }
@@ -506,11 +519,11 @@ PRESETS = {
     ("Full", 2): _FULL_V2,
     ("Full", 1): _FULL_V1,
 }
-#: How many tools the store lists for each preset (Shop Bot 0.19.0's own tests pin the same counts for Read-only,
-#: Catalog and stock and Full in each scopes version; Support, which has no `inventory:read`, is 20 in every version).
-PRESET_TOOL_COUNTS = {("Read-only", 3): 24, ("Read-only", 2): 24, ("Read-only", 1): 20, ("Support", 3): 20,
+#: How many tools the store lists for each preset (Shop Bot 0.22.0's own tests pin the same counts for Read-only,
+#: Catalog and stock and Full in each scopes version; Support, which has no `inventory:read`, is 25 in every version).
+PRESET_TOOL_COUNTS = {("Read-only", 3): 24, ("Read-only", 2): 24, ("Read-only", 1): 20, ("Support", 3): 25,
                       ("Catalog and stock", 3): 51, ("Catalog and stock", 2): 51, ("Catalog and stock", 1): 47,
-                      ("Full", 3): 66, ("Full", 2): 65, ("Full", 1): 56}
+                      ("Full", 3): 73, ("Full", 2): 72, ("Full", 1): 63}
 
 
 def _listed(scopes: tuple[str, ...]) -> set[str]:
@@ -522,14 +535,14 @@ def _listed(scopes: tuple[str, ...]) -> set[str]:
 
 
 def test_each_preset_lists_the_stores_tool_count() -> None:
-    """66 tools for a Full token created now, 65 for one created before the staff list, 56 before reviews and
+    """73 tools for a Full token created now, 72 for one created before the staff list, 63 before reviews and
     custom orders; Catalog and stock 51 (47 before reviews and custom orders), Read-only 24 (20 before them) and
-    Support 20."""
-    assert len(TOOLS) == 66
+    Support 25, of which five need `customers:read`, which it lacks."""
+    assert len(TOOLS) == 73
     assert [len(set(PRESETS[("Full", version)])) for version in (1, 2, 3)] == [14, 18, 19]
     assert {preset: len(_listed(scopes)) for preset, scopes in PRESETS.items()} == PRESET_TOOL_COUNTS
     assert set(_listed(PRESETS[("Full", 3)])) == set(TOOLS)
-    for scope in {scope for scopes in PRESETS.values() for scope in scopes} - {"customers:read", "pricing:write"}:
+    for scope in {scope for scopes in PRESETS.values() for scope in scopes} - {"pricing:write"}:
         assert scope in contract()["scopes"].values(), f"no tool needs {scope}: the presets above are stale"
 
 
@@ -588,15 +601,29 @@ def test_loyalty_points_come_with_api_revision_2026_12_26() -> None:
 
 
 def test_translations_come_with_api_revision_2026_12_27() -> None:
-    """Shop Bot 0.19.0 serves item texts in other languages from API revision 2026-12-27; the contract copy is the next
-    revision, and the README and the 0.12.0 entry name the copy's revision and tool count."""
-    assert contract()["api_revision"] == "2026-12-28"
-    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
-    assert f"(API revision {contract()['api_revision']}, {len(TOOLS)} tools" in readme
+    """Shop Bot 0.19.0 serves item texts in other languages from API revision 2026-12-27; that release's contract copy
+    was the next revision, and the 0.12.0 entry names both and its tool count."""
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     entry = " ".join(changelog[changelog.index("## 0.12.0"):changelog.index("## 0.11.0")].split())
     assert "API revision 2026-12-27" in entry and "Shop Bot 0.19.0" in entry and "66 tools" in entry
+    assert "moves to API revision 2026-12-28" in entry
+
+
+def test_the_customer_tools_come_with_api_revision_2026_12_29() -> None:
+    """Shop Bot 0.22.0 serves customer tags, notes and blocks from API revision 2026-12-29, which is the contract copy's:
+    the README and the 0.13.0 entry name the revision and the tool count."""
+    assert contract()["api_revision"] == "2026-12-29"
+    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
+    assert f"(API revision {contract()['api_revision']}, {len(TOOLS)} tools" in readme
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    entry = " ".join(changelog[changelog.index("## 0.13.0"):changelog.index("## 0.12.0")].split())
+    assert "API revision 2026-12-29" in entry and "Shop Bot 0.22.0" in entry and f"{len(TOOLS)} tools" in entry
     assert f"moves to API revision {contract()['api_revision']}" in entry
+    counts = PRESET_TOOL_COUNTS
+    for needle in (f"Full {counts['Full', 3]} tools ({counts['Full', 2]} for", f"{counts['Full', 1]} before reviews",
+                   f"Support {counts['Support', 3]}", f"Catalog and stock {counts['Catalog and stock', 3]}",
+                   f"Read-only {counts['Read-only', 3]}"):
+        assert needle in entry, needle
 
 
 OFFER_TOOLS = ("list_offers", "get_offer", "create_offer", "end_offer", "set_qty_tiers")
@@ -734,6 +761,47 @@ def test_the_translation_tool_has_its_scope_inputs_and_hints() -> None:
     assert "translations" not in TOOLS["get_item"]["outputSchema"]["required"]  # an older store sends none
     assert "translations" not in json.dumps(TOOLS["list_items"]["outputSchema"])
     assert "set_item_translation" not in _live_check().NO_ARGUMENT_TOOLS  # a write: the live check never calls it
+
+
+def test_the_customer_tools_have_their_scopes_inputs_and_hints() -> None:
+    """API revision 2026-12-29 adds two reads and five writes. The writes need `customers:read` beside their own scope,
+    and say so; tags and notes preview first; a block and an unblock take no confirmation, as only the owner decides."""
+    scopes = contract()["scopes"]
+    assert {name for name in TOOLS if "customer" in name} == {"get_customer", "list_customers", *CUSTOMER_WRITES}
+    assert {scopes[name] for name in ("get_customer", "list_customers")} == {"customers:read"}
+    assert {scopes[name] for name in CUSTOMER_WRITES} == {"support:write"}
+    for name in CUSTOMER_WRITES:
+        assert "Needs customers:read as well as support:write" in TOOLS[name]["description"], name
+    assert _inputs("get_customer") == ({"tg_user_id"}, {"tg_user_id"})
+    assert _inputs("list_customers") == ({"tag", "cursor"}, {"tag"})
+    for name in ("tag_customer", "untag_customer"):
+        assert _inputs(name) == ({"tg_user_id", "tag", "confirmation"}, {"tg_user_id", "tag"})
+        assert TOOLS[name]["inputSchema"]["properties"]["tag"]["maxLength"] == 25  # 24 and a leading #
+    assert _inputs("add_customer_note") == ({"tg_user_id", "body", "confirmation"}, {"tg_user_id", "body"})
+    assert TOOLS["add_customer_note"]["inputSchema"]["properties"]["body"]["maxLength"] == 1000
+    assert _inputs("block_customer") == ({"tg_user_id", "end_access"}, {"tg_user_id"})
+    assert _inputs("unblock_customer") == ({"tg_user_id"}, {"tg_user_id"})
+    for name in ("block_customer", "unblock_customer"):
+        assert "Always the owner's approval in Telegram" in TOOLS[name]["description"], name
+    hints = {name: TOOLS[name]["annotations"] for name in CUSTOMER_WRITES}
+    assert {name for name, hint in hints.items() if hint["destructiveHint"]} == set(CUSTOMER_WRITES) - {"unblock_customer"}
+    assert {name for name, hint in hints.items() if not hint["idempotentHint"]} == {"add_customer_note"}
+    for needle in ("everything else a buyer does is refused", "Nothing is refunded", "paid access stays unless end_access",
+                   "Owners and staff cannot be blocked"):
+        assert needle in TOOLS["block_customer"]["description"], needle
+    assert "at most 10 tags per customer and 200 different tags per store" in TOOLS["tag_customer"]["description"].lower()
+
+
+def test_no_customer_tool_answers_a_name_or_the_reason_of_a_block() -> None:
+    """The skill and limits.md say so: a customer is a Telegram id."""
+    for name in ("get_customer", "list_customers", *CUSTOMER_WRITES):
+        schema = TOOLS[name]["outputSchema"]
+        answer = schema["$defs"] if name in CUSTOMER_WRITES else schema
+        fields = set(re.findall(r'"([a-z_]+)": \{', json.dumps(answer)))
+        assert not fields & {"username", "first_name", "last_name", "block_reason"}, name
+    assert "reason" not in json.dumps(TOOLS["get_customer"]["outputSchema"]).lower()
+    note = TOOLS["get_customer"]["outputSchema"]["$defs"]["CustomerNoteView"]["properties"]
+    assert set(note) == {"id", "body", "author", "created_at"} and note["author"]["enum"] == ["owner", "staff"]
 
 
 def test_no_tool_lists_the_stores_languages() -> None:
