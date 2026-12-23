@@ -48,6 +48,9 @@ preset, or switches each scope on or off for a custom one.
   `insufficient_scope`. A store on an earlier revision lists none of them.
 - Messages about sales came with API revision 2026-12-31 and need no new scope: every token reads `sale_messages` in
   `get_store`, and a token with `catalog:write` lists `update_sale_messages`. A store on an earlier revision has neither.
+- Reviews are public at once from API revision 2027-01-01, with no new scope: `withhold_review` then needs a
+  `reason`, `respond_review` takes two calls, and `list_reviews` lists all of them unless you name a `status` (`queue` is empty). A store on an earlier revision
+  refuses `reason`.
 - A change the store does not offer yet is not listed for any token. When changes through the API are off for
   the store, no change tool is listed at all, whatever the scopes: only reads work, and a new token does not
   help (ApexAi support can say why).
@@ -59,8 +62,8 @@ the first page's filters). Not `list_tickets`, `list_membership_plans`, `list_ac
 last three answer everything at once; `list_tickets` answers at most 100, so when as many come back as its `limit`,
 say that there may be more. `list_orders` returns 25 orders a page and spans at most 92 days, and
 `list_payments` 20 receipts. `list_items`, `list_coupons`, `list_offers`, `list_reviews` and
-`list_custom_orders` take a `limit` up to 50; the other lists up to 100. `list_reviews` pages the moderation
-queue oldest first and the other views newest first; `list_customers` has 20 a page, oldest customer first; `list_custom_orders` pages oldest first; `list_offers`
+`list_custom_orders` take a `limit` up to 50; the other lists up to 100. `list_reviews` pages newest first (`queue`
+oldest first); `list_customers` has 20 a page, oldest customer first; `list_custom_orders` pages oldest first; `list_offers`
 pages live and upcoming sales ending soonest first, or every sale newest first.
 
 ## Budgets
@@ -80,10 +83,10 @@ and never retry before.
 | --- | --- |
 | Changes | 500 per token |
 | Coupon changes | 20 per token |
-| Review moderations (`publish_review`, `withhold_review`, `respond_review`) | 50 per token |
+| Review changes (`publish_review`, `withhold_review`, `respond_review`) | 50 per token |
 | Ticket replies, custom-order questions and rejections, customer tags and notes, together | 50 per token |
 | Replies to one ticket | 10, across tokens |
-| Responses to one review | 5, across tokens |
+| Answers to one review | 5, across tokens |
 | Questions to one custom order's buyer | 3, across tokens |
 | Download restores of one order | 3, across tokens |
 | Ticket closes, download restores, blocks and unblocks | 50 per token, together |
@@ -105,7 +108,7 @@ open again.
   that waits for approval answers the same approval. Tell the user the first result stands, and ask how a
   second one should differ; never change their text or numbers yourself to get past it.
 - A confirmed call (a customer note, say) or a key commit sent again answers its first result (`replayed` true); an edit repeated
-  with the same values answers `noop` (the same review response, the same version label, the same translation,
+  with the same values answers `noop` (the same answer to a review, the same version label, the same translation,
   the same plan price, a tag the customer holds already).
 - `request_product_file` is neither: every call sends the owner a new prompt (`sent` true: it went out), so
   never repeat it unless the user asks.

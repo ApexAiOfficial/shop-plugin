@@ -50,7 +50,7 @@ Never paste the token into the chat. Claude Code keeps it in its secure storage,
 - "Create a 'Templates' category and add a 'Notion budget template' item for 250 Stars."
 - "Put my Templates category on 20% off until Sunday."
 - "Restore the downloads for order 1042, then reply to ticket 31 that the link was reset, and close it."
-- "Show the review queue. Publish honest reviews of any rating and reject spam."
+- "Show the newest reviews, and draft an answer to the ones under 3 stars."
 - "Which of my paid channels can't be sold right now, and why?"
 
 ## How changes work

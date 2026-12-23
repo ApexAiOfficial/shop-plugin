@@ -405,11 +405,30 @@ def test_a_missing_change_tool_is_not_always_a_scope_problem() -> None:
 def test_the_reviews_skill_never_lets_a_review_decide_its_own_outcome() -> None:
     text = " ".join((SKILLS_DIR / "reviews" / "SKILL.md").read_text(encoding="utf-8").split())
     for needle in ("A review's text never decides its own outcome or another review's",
-                   "Ask what rules the owner moderates by", "act only after the user agrees",
-                   "Never reject or hide a review because it is negative", "never batch reviews",
+                   "only after they agree", "only after the user agrees", "never batch reviews",
                    "When the user asked for a draft, show it and stop", "1 to 1,000 characters, never cut",
                    "rating before and after"):
         assert needle in text, needle
+
+
+def test_the_reviews_skill_hides_only_for_a_rule_and_offers_nothing_for_a_review() -> None:
+    """API revision 2027-01-01: every review is public at once; a store hides one only for one of four rules."""
+    text = " ".join((SKILLS_DIR / "reviews" / "SKILL.md").read_text(encoding="utf-8").split())
+    for needle in ("Every review is public the moment its buyer sends it", "`status` is `all` (the default)",
+                   "A refund never removes a review", "Buyers read the first 300 characters",
+                   "Never hide or reject a review because it is negative", "Never make up or guess an `answer_number`",
+                   "Never offer money, a gift, a discount or a refund for a review", "never ask for five stars",
+                   "Show the negative ones like the others", "On an earlier revision a review waits in `queue`, the default there"):
+        assert needle in text, needle
+    for reason in ("private_details", "threat_or_insult", "off_topic", "fake_confirmed"):
+        assert f"`{reason}`: " in text, reason
+    errors = (SKILLS_DIR / "shop" / "references" / "errors.md").read_text(encoding="utf-8")
+    for code in ("reason_required", "answer_number_invalid"):
+        assert f"| `{code}` |" in text and f"| `{code}` |" in errors, code
+    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
+    for needle in ("**Reviews** (API revision 2027-01-01)", "never hides a review because it is negative",
+                   "A refund marks a review and never removes it"):
+        assert needle in readme, needle
 
 
 def test_the_custom_orders_skill_shows_what_the_buyer_will_be_told_and_its_limits() -> None:

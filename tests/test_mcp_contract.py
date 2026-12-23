@@ -369,9 +369,9 @@ RESULT_FIELDS = {
                      "decided_at", "result", "error"],
     "list_reviews": ["data", "next_cursor", "review_id", "item_id", "item_title", "rating", "title", "body",
                      "content_state", "visibility_state", "governance_state", "is_current", "counted", "publishable",
-                     "has_response", "submitted_at", "published_at", "untrusted_fields"],
+                     "has_response", "order_refunded", "hide_reason", "submitted_at", "published_at", "untrusted_fields"],
     "get_review": ["response", "history", "action", "actor_type", "at", "reason_code", "aggregate", "average",
-                   "count", "untrusted_fields"],
+                   "count", "order_refunded", "hide_reason", "untrusted_fields"],
     "publish_review": [*ENVELOPE, "review_id", "content_state", "visibility_state", "counted", "aggregate"],
     "withhold_review": [*ENVELOPE, "review_id", "content_state", "visibility_state", "counted", "aggregate"],
     "respond_review": [*ENVELOPE, "review_id", "created", "characters"],
@@ -818,9 +818,8 @@ def test_a_reply_with_another_buyers_words_waits_from_api_revision_2026_12_30() 
 
 def test_the_sale_messages_come_with_api_revision_2026_12_31() -> None:
     """One write with three words, on `catalog:write` alone; `get_store` reads the setting. `each` and `daily` are direct,
-    `off` waits for the owner's Approve, and no text says otherwise. The README and the 0.14.0 entry name the contract
-    copy's revision and tool count, and the skill says what "off" means first."""
-    assert contract()["api_revision"] == "2026-12-31"
+    `off` waits for the owner's Approve, and no text says otherwise. The README lists the tool, the
+    0.14.0 entry names the revision and the tool count, and the skill says what "off" means first."""
     assert contract()["scopes"]["update_sale_messages"] == "catalog:write"
     tool = TOOLS["update_sale_messages"]
     assert _inputs("update_sale_messages") == ({"sale_messages"}, {"sale_messages"})
@@ -829,14 +828,11 @@ def test_the_sale_messages_come_with_api_revision_2026_12_31() -> None:
     assert "Buyers see nothing of it" in tool["description"]
     assert "Off needs the owner's approval; each and daily are direct" in tool["description"]
     readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
-    assert f"(API revision 2026-12-31, {len(TOOLS)} tools" in readme and "| `update_sale_messages` |" in readme
+    assert "| `update_sale_messages` |" in readme
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     entry = " ".join(changelog[changelog.index("## 0.14.0"):changelog.index("## 0.13.1")].split())
-    assert f"{len(TOOLS)} tools, from 73" in entry and "moves to API revision 2026-12-31" in entry
-    counts = PRESET_TOOL_COUNTS
-    for needle in (f"a Full token lists {counts['Full', 3]} tools ({counts['Full', 2]} for", f"{counts['Full', 1]} before reviews",
-                   f"Support {counts['Support', 3]}", f"Catalog and stock {counts['Catalog and stock', 3]}",
-                   f"Read-only {counts['Read-only', 3]}"):
+    assert "74 tools, from 73" in entry and "moves to API revision 2026-12-31" in entry
+    for needle in ("a Full token lists 74 tools (73 for", "64 before reviews", "Support 25", "Catalog and stock 52", "Read-only 24"):
         assert needle in entry, needle
     assert "`each` and `daily` change at once, `off` waits for the owner's Approve" in entry
     skill = " ".join((ROOT / "plugins/shop/skills/store-health/SKILL.md").read_text(encoding="utf-8").split())
@@ -881,3 +877,22 @@ def test_no_text_says_that_switching_the_sale_messages_off_is_direct() -> None:
     assert "changes it at once" not in health
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     assert "(`catalog:write`, direct)" not in changelog[changelog.index("## 0.14.0"):changelog.index("## 0.13.1")]
+
+
+def test_reviews_follow_api_revision_2027_01_01() -> None:
+    """The contract copy's revision, which the README and the 0.15.0 entry name: no tool came or went; hiding a review
+    takes one of four reasons, the answer to a review previews first, and a review says that its order was refunded."""
+    assert contract()["api_revision"] == "2027-01-01"
+    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
+    assert f"(API revision 2027-01-01, {len(TOOLS)} tools" in readme
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    entry = " ".join(changelog[changelog.index("## 0.15.0"):changelog.index("## 0.14.0")].split())
+    assert "moves to API revision 2027-01-01" in entry and f"{len(TOOLS)} tools" in entry
+    withhold = TOOLS["withhold_review"]["inputSchema"]
+    assert withhold["properties"]["reason"]["anyOf"] == [
+        {"type": "string", "enum": ["private_details", "threat_or_insult", "off_topic", "fake_confirmed"]}, {"type": "null"},
+    ]
+    assert "answer_number" in withhold["properties"] and not {"reason", "answer_number"} & set(withhold["required"])
+    assert "confirmation" in TOOLS["respond_review"]["inputSchema"]["properties"]
+    assert "public at once" in TOOLS["list_reviews"]["description"]
+    assert "all (the default)" in TOOLS["list_reviews"]["description"]

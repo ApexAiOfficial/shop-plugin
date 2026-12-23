@@ -47,8 +47,8 @@ Approve in Telegram.
 
 A link, an @mention, an email address or a phone number in:
 
-- a support reply (`reply_ticket`), a review response (`respond_review`), a custom-order question or reason
-  (`clarify_custom_order`, `reject_custom_order`), or a review to publish (`publish_review`);
+- a support reply (`reply_ticket`), an answer to a review (`respond_review`), a custom-order question or reason
+  (`clarify_custom_order`, `reject_custom_order`), or a review to show again (`publish_review`);
 - text buyers read in the catalog: a category's title, an item's or a bundle's title and description, their
   text in another language, a variant's label or licence note, or a version label (`create_category`,
   `update_category`, `create_item`, `update_item`, `create_bundle`, `set_item_translation`, `add_variant`,

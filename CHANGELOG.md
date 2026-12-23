@@ -5,6 +5,28 @@ All notable changes to this plugin are documented here. The format follows
 
 ## Unreleased
 
+## 0.15.0
+
+Follows the store's new review rules (API revision 2027-01-01): every review is public at once, buyers read the store's
+answer, a refund marks a review and no longer removes it, and a store hides one only for a rule it breaks. 74 tools, as
+before, and no new scope.
+
+- **The reviews skill is rewritten.** There is no queue to work through any more: it reads what buyers read, drafts an
+  answer and shows it before it is sent (`respond_review` is two-step now), and hides a review only with one of the
+  four reasons `withhold_review` takes. A low rating is never one; the skill offers an answer instead. It never makes
+  up the number of ApexAi's answer that `fake_confirmed` needs, and never offers a buyer something for a review.
+- **`list_reviews` without a `status` lists all reviews**, the newest first. A store on an earlier revision lists those
+  that wait for approval.
+- **Earlier stores.** On an earlier revision a review waits until it is published and `withhold_review` takes no
+  `reason`; the skill and `references/limits.md` say so.
+- **References.** `reason_required` and `answer_number_invalid` in `references/errors.md`; the reviews paragraph, the
+  two-step list, the example prompts and the troubleshooting rows in the README.
+- **Memberships.** A plan's price is what whoever joins, or joins again, pays. A member who takes up an ended
+  subscription again in Telegram pays the price it had (revision 2026-12-31; the store's descriptions changed, no tool
+  did).
+- **The contract copy** moves to API revision 2027-01-01, synced with `tools/sync_contract.py`.
+- **Tests** pin the four reasons, the two-step answer, the skill's rules and the places that name them.
+
 ## 0.14.0
 
 Follows the store's messages about sales (API revision 2026-12-31): 74 tools, from 73.

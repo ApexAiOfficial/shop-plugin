@@ -40,8 +40,8 @@ the second passes it once the user agrees); **approval** (the store owner taps A
 | `list_coupons` | Coupons with their terms and uses | `coupons:read` | read |
 | `list_tickets` | Support tickets, open ones first | `support:read` | read |
 | `get_ticket` | One ticket's thread with author labels | `support:read` | read |
-| `list_reviews` | Reviews: the moderation queue, or another view | `reviews:read` | read |
-| `get_review` | One review, with the store's response | `reviews:read` | read |
+| `list_reviews` | Reviews: public, hidden, removed or all | `reviews:read` | read |
+| `get_review` | One review: states, the store's answer, history, the item's rating | `reviews:read` | read |
 | `list_custom_orders` | Custom-order requests, open ones by default | `custom_orders:read` | read |
 | `get_custom_order` | One request: brief, answers, quote | `custom_orders:read` | read |
 | `get_customer` | One customer by Telegram id: tags, internal notes, blocked or not | `customers:read` | read |
@@ -87,9 +87,9 @@ the second passes it once the user agrees); **approval** (the store owner taps A
 | `unblock_customer` | Serve them again | `support:write` + `customers:read` | approval, always |
 | `send_broadcast` | A message to the store's buyers | `broadcasts:write` | approval |
 | `cancel_broadcast` | Stop a broadcast | `broadcasts:write` | direct |
-| `publish_review` | Publish a review | `reviews:write` | direct; approval with contact details |
-| `withhold_review` | Reject or hide a review | `reviews:write` | direct; two-step when the rating counts it |
-| `respond_review` | Set the store's response to a review | `reviews:write` | direct; approval with contact details |
+| `publish_review` | Show a hidden or rejected review again | `reviews:write` | direct; approval with contact details |
+| `withhold_review` | Hide or reject a review, for a rule it breaks | `reviews:write` | direct; two-step when buyers can read it |
+| `respond_review` | Answer a review publicly | `reviews:write` | two-step; approval with contact details |
 | `clarify_custom_order` | Ask the buyer a question | `custom_orders:write` | two-step; approval with contact details |
 | `reject_custom_order` | Reject a request with a reason; the buyer is told at once, for good | `custom_orders:write` | two-step; approval with contact details |
 
@@ -112,7 +112,7 @@ not help.
 | Licence-key stock (counts, imports, voids, held keys) and back-in-stock alerts | stock |
 | One order, a buyer's orders, open receipts, a refund's state; orders paid outside Telegram | orders |
 | Support tickets (read, reply, close) and restoring an order's downloads | support |
-| Reviews: the moderation queue, publish, reject or hide, respond | reviews |
+| Reviews: reading, answering publicly, hiding one that breaks a rule | reviews |
 | Custom-order requests: read them, ask the buyer a question, reject one | custom-orders |
 | Customer tags and internal notes; blocking or unblocking a customer | customers |
 
