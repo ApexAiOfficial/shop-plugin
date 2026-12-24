@@ -76,7 +76,7 @@ the second passes it once the user agrees); **approval** (the store owner taps A
 | `commit_key_import` | Import a staged batch of keys; a first import is the owner's | `inventory:write` | direct |
 | `void_keys` | Withdraw an item's unsold keys | `inventory:write` | approval, always |
 | `release_key_holds` | Free keys held by unpaid checkouts | `inventory:write` | two-step |
-| `reply_ticket` | Reply to a buyer's ticket | `support:write` | direct; approval with contact details |
+| `reply_ticket` | Answer a ticket | `support:write` | direct; approval with contact details or others' words |
 | `close_ticket` | Close a ticket; the buyer is told | `support:write` | direct |
 | `restore_downloads` | Fresh downloads for an order's buyer | `fulfillment:write` | direct |
 | `tag_customer` | Tag a customer | `support:write` + `customers:read` | two-step |

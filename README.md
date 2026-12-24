@@ -13,7 +13,7 @@ Refunds never go through the plugin.
 
 | | |
 | --- | --- |
-| Version | 0.13.0 ([changelog](CHANGELOG.md)) |
+| Version | 0.13.1 ([changelog](CHANGELOG.md)) |
 | Status | Reads and changes, with confirmations and Telegram approvals enforced by the store |
 | Stores | ApexAi-operated Shop Bot stores, opened in @ApexAiStores_bot on Telegram |
 | Hosts | Claude Code only: the claude.ai apps (chat and Cowork) load the skills but not the store's tools. Codex and other MCP clients: [docs/other-clients.md](docs/other-clients.md) |
@@ -73,7 +73,7 @@ claude plugin install shop@shop-plugin
 
 Or in one step inside a Claude Code session: `/plugin install shop --marketplace ApexAiOfficial/shop-plugin`.
 
-To pin a release: `claude plugin marketplace add ApexAiOfficial/shop-plugin#v0.13.0`.
+To pin a release: `claude plugin marketplace add ApexAiOfficial/shop-plugin#v0.13.1`.
 
 ## Configure
 
@@ -275,7 +275,7 @@ contact details also waits for the owner's approval.
 | `stage_key_import`, `commit_key_import` | `inventory:write` | direct (the stage changes nothing) |
 | `void_keys` | `inventory:write` | approval, always |
 | `release_key_holds` | `inventory:write` | two-step |
-| `reply_ticket`, `close_ticket` | `support:write` | direct; approval for a reply with contact details |
+| `reply_ticket`, `close_ticket` | `support:write` | direct; approval for a reply with contact details or another buyer's words |
 | `restore_downloads` | `fulfillment:write` | direct |
 | `tag_customer`, `untag_customer`, `add_customer_note` | `support:write` and `customers:read` | two-step |
 | `block_customer`, `unblock_customer` | `support:write` and `customers:read` | approval, always |
@@ -285,7 +285,7 @@ contact details also waits for the owner's approval.
 | `clarify_custom_order`, `reject_custom_order` | `custom_orders:write` | two-step; approval with contact details |
 
 The full definitions, with input and output schemas, are in
-[contracts/merchant-mcp-v1.json](contracts/merchant-mcp-v1.json) (API revision 2026-12-29, 73 tools: the reads,
+[contracts/merchant-mcp-v1.json](contracts/merchant-mcp-v1.json) (API revision 2026-12-30, 73 tools: the reads,
 paid channels and groups, orders paid outside Telegram, the staff list, timed sales and the back-in-stock count
 included, and every change
 in the tables above, approvals, broadcasts, variants, bundles, file requests, repricing, sales and quantity
@@ -364,7 +364,7 @@ claude plugin uninstall shop@shop-plugin
 claude plugin marketplace remove shop-plugin
 ```
 
-A marketplace added with a release tag (for example `#v0.13.0`) stays on that release when you update it.
+A marketplace added with a release tag (for example `#v0.13.1`) stays on that release when you update it.
 
 To stop access at the source, revoke the token in `/apitoken`: it stops working at once.
 

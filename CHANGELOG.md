@@ -5,6 +5,17 @@ All notable changes to this plugin are documented here. The format follows
 
 ## Unreleased
 
+## 0.13.1
+
+Follows the store's new check on ticket replies (API revision 2026-12-30): 73 tools, as before.
+
+- **A reply never carries another buyer's words.** The store now holds a `reply_ticket` with 40 or more characters in a
+  row of another buyer's ticket of the last 90 days for the owner's Approve, as it does one with contact details. The
+  support skill says that nothing from another buyer's ticket belongs in a reply; the overview, both READMEs' tables
+  and `references/approvals.md` name the rule.
+- **The contract copy** moves to API revision 2026-12-30, synced with `tools/sync_contract.py`: the description of
+  `reply_ticket` alone changed.
+
 ## 0.13.0
 
 Follows the store's customer tags, notes and blocks (Shop Bot 0.22.0, API revision 2026-12-29): 73 tools, from 66. A

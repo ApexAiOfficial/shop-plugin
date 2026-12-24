@@ -610,15 +610,12 @@ def test_translations_come_with_api_revision_2026_12_27() -> None:
 
 
 def test_the_customer_tools_come_with_api_revision_2026_12_29() -> None:
-    """Shop Bot 0.22.0 serves customer tags, notes and blocks from API revision 2026-12-29, which is the contract copy's:
-    the README and the 0.13.0 entry name the revision and the tool count."""
-    assert contract()["api_revision"] == "2026-12-29"
-    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
-    assert f"(API revision {contract()['api_revision']}, {len(TOOLS)} tools" in readme
+    """Shop Bot 0.22.0 serves customer tags, notes and blocks from API revision 2026-12-29: the 0.13.0 entry names the
+    revision and the tool count."""
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     entry = " ".join(changelog[changelog.index("## 0.13.0"):changelog.index("## 0.12.0")].split())
     assert "API revision 2026-12-29" in entry and "Shop Bot 0.22.0" in entry and f"{len(TOOLS)} tools" in entry
-    assert f"moves to API revision {contract()['api_revision']}" in entry
+    assert "moves to API revision 2026-12-29" in entry
     counts = PRESET_TOOL_COUNTS
     for needle in (f"Full {counts['Full', 3]} tools ({counts['Full', 2]} for", f"{counts['Full', 1]} before reviews",
                    f"Support {counts['Support', 3]}", f"Catalog and stock {counts['Catalog and stock', 3]}",
@@ -809,3 +806,15 @@ def test_no_tool_lists_the_stores_languages() -> None:
     fails here, before that sentence goes stale."""
     store = json.dumps(TOOLS["get_store"]["outputSchema"]).lower()
     assert "language" not in store and "locale" not in store
+
+
+def test_a_reply_with_another_buyers_words_waits_from_api_revision_2026_12_30() -> None:
+    """The contract copy's revision, which the README and the 0.13.1 entry name: no tool came or went, and the reply tool
+    says that a reply with another buyer's words waits for the owner."""
+    assert contract()["api_revision"] == "2026-12-30"
+    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
+    assert f"(API revision 2026-12-30, {len(TOOLS)} tools" in readme
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    entry = " ".join(changelog[changelog.index("## 0.13.1"):changelog.index("## 0.13.0")].split())
+    assert "moves to API revision 2026-12-30" in entry and f"{len(TOOLS)} tools" in entry
+    assert "40 or more characters in a row of another buyer's recent ticket" in TOOLS["reply_ticket"]["description"]
