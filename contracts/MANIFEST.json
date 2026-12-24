@@ -1,11 +1,11 @@
 {
   "source": "The merchant MCP contract Shop Bot publishes (merchant-mcp-v1): the tools/list a full-scope token sees, with each tool's scope.",
-  "api_revision": "2026-12-30",
+  "api_revision": "2026-12-31",
   "synced": "2026-12-25",
   "files": {
     "merchant-mcp-v1.json": {
-      "bytes": 558601,
-      "sha256": "5e1d131db27f97aca2d68eb153f0c59b4432a3827114bd52ef8e037ff8c5836d"
+      "bytes": 565939,
+      "sha256": "c7193e5da86058a3cc0c3da60b9620acdc9d0c32a8f6bc39bd1dee3aa999d8a7"
     }
   }
 }

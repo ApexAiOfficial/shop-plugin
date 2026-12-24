@@ -49,7 +49,7 @@ APPROVAL_TOOLS = {"update_item", "add_variant", "update_variant", "update_bundle
                   "clarify_custom_order", "reject_custom_order", "set_membership_price", "create_category",
                   "update_category", "create_item", "create_bundle", "set_version_label", "void_keys",
                   "create_offer", "set_qty_tiers", "update_loyalty", "set_item_translation",
-                  "block_customer", "unblock_customer"}
+                  "block_customer", "unblock_customer", "update_sale_messages", "set_membership_active"}
 
 #: Tools whose contract keeps a `confirmation` input that the store no longer asks for: `void_keys` always
 #: answers pending_approval (the owner's Approve replaced the caller's confirmation), so its level is not two-step.
@@ -407,6 +407,7 @@ RESULT_FIELDS = {
     "end_offer": [*ENVELOPE, "id", "status", "ended_at"],
     "set_qty_tiers": [*ENVELOPE, "item_id", "qty_tiers", "min_qty", "percent_off"],
     "update_loyalty": [*ENVELOPE, *LOYALTY_TERMS],
+    "update_sale_messages": [*ENVELOPE, "sale_messages"],
     "list_customers": ["data", "next_cursor", "tag", "total", "tg_user_id", "tags", "blocked"],
     "get_customer": ["untrusted_fields", "tg_user_id", "tags", "notes", "body", "author", "created_at", "notes_total",
                      "blocked", "blocked_at"],
@@ -499,6 +500,7 @@ def test_the_contract_is_plain_json_with_sorted_keys() -> None:
 #: with `catalog:read` lists the two reads, and every one with `catalog:write` the three writes. Nor does the
 #: back-in-stock count (API revision 2026-12-25): every token with `inventory:read` lists `get_item_stock_alerts`.
 #: Nor do item texts in other languages (API revision 2026-12-27): `catalog:read` reads them, `catalog:write` sets them.
+#: Nor do the messages about sales (API revision 2026-12-31): every token reads the setting, `catalog:write` changes it.
 _READ_ONLY_V1 = ("catalog:read", "inventory:read", "orders:read", "reports:read", "coupons:read")
 _READ_ONLY = (*_READ_ONLY_V1, "reviews:read", "custom_orders:read")
 _SUPPORT = ("catalog:read", "orders:read", "support:read", "support:write", "fulfillment:write")
@@ -522,8 +524,8 @@ PRESETS = {
 #: How many tools the store lists for each preset (Shop Bot 0.22.0's own tests pin the same counts for Read-only,
 #: Catalog and stock and Full in each scopes version; Support, which has no `inventory:read`, is 25 in every version).
 PRESET_TOOL_COUNTS = {("Read-only", 3): 24, ("Read-only", 2): 24, ("Read-only", 1): 20, ("Support", 3): 25,
-                      ("Catalog and stock", 3): 51, ("Catalog and stock", 2): 51, ("Catalog and stock", 1): 47,
-                      ("Full", 3): 73, ("Full", 2): 72, ("Full", 1): 63}
+                      ("Catalog and stock", 3): 52, ("Catalog and stock", 2): 52, ("Catalog and stock", 1): 48,
+                      ("Full", 3): 74, ("Full", 2): 73, ("Full", 1): 64}
 
 
 def _listed(scopes: tuple[str, ...]) -> set[str]:
@@ -535,10 +537,10 @@ def _listed(scopes: tuple[str, ...]) -> set[str]:
 
 
 def test_each_preset_lists_the_stores_tool_count() -> None:
-    """73 tools for a Full token created now, 72 for one created before the staff list, 63 before reviews and
-    custom orders; Catalog and stock 51 (47 before reviews and custom orders), Read-only 24 (20 before them) and
+    """74 tools for a Full token created now, 73 for one created before the staff list, 64 before reviews and
+    custom orders; Catalog and stock 52 (48 before reviews and custom orders), Read-only 24 (20 before them) and
     Support 25, of which five need `customers:read`, which it lacks."""
-    assert len(TOOLS) == 73
+    assert len(TOOLS) == 74
     assert [len(set(PRESETS[("Full", version)])) for version in (1, 2, 3)] == [14, 18, 19]
     assert {preset: len(_listed(scopes)) for preset, scopes in PRESETS.items()} == PRESET_TOOL_COUNTS
     assert set(_listed(PRESETS[("Full", 3)])) == set(TOOLS)
@@ -614,12 +616,9 @@ def test_the_customer_tools_come_with_api_revision_2026_12_29() -> None:
     revision and the tool count."""
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     entry = " ".join(changelog[changelog.index("## 0.13.0"):changelog.index("## 0.12.0")].split())
-    assert "API revision 2026-12-29" in entry and "Shop Bot 0.22.0" in entry and f"{len(TOOLS)} tools" in entry
+    assert "API revision 2026-12-29" in entry and "Shop Bot 0.22.0" in entry and "73 tools" in entry
     assert "moves to API revision 2026-12-29" in entry
-    counts = PRESET_TOOL_COUNTS
-    for needle in (f"Full {counts['Full', 3]} tools ({counts['Full', 2]} for", f"{counts['Full', 1]} before reviews",
-                   f"Support {counts['Support', 3]}", f"Catalog and stock {counts['Catalog and stock', 3]}",
-                   f"Read-only {counts['Read-only', 3]}"):
+    for needle in ("Full 73 tools (72 for", "63 before reviews", "Support 25", "Catalog and stock 51", "Read-only 24"):
         assert needle in entry, needle
 
 
@@ -809,12 +808,76 @@ def test_no_tool_lists_the_stores_languages() -> None:
 
 
 def test_a_reply_with_another_buyers_words_waits_from_api_revision_2026_12_30() -> None:
-    """The contract copy's revision, which the README and the 0.13.1 entry name: no tool came or went, and the reply tool
-    says that a reply with another buyer's words waits for the owner."""
-    assert contract()["api_revision"] == "2026-12-30"
-    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
-    assert f"(API revision 2026-12-30, {len(TOOLS)} tools" in readme
+    """The 0.13.1 entry names the revision: no tool came or went, and the reply tool says that a reply with another
+    buyer's words waits for the owner."""
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     entry = " ".join(changelog[changelog.index("## 0.13.1"):changelog.index("## 0.13.0")].split())
-    assert "moves to API revision 2026-12-30" in entry and f"{len(TOOLS)} tools" in entry
+    assert "moves to API revision 2026-12-30" in entry and "73 tools, as before" in entry
     assert "40 or more characters in a row of another buyer's recent ticket" in TOOLS["reply_ticket"]["description"]
+
+
+def test_the_sale_messages_come_with_api_revision_2026_12_31() -> None:
+    """One write with three words, on `catalog:write` alone; `get_store` reads the setting. `each` and `daily` are direct,
+    `off` waits for the owner's Approve, and no text says otherwise. The README and the 0.14.0 entry name the contract
+    copy's revision and tool count, and the skill says what "off" means first."""
+    assert contract()["api_revision"] == "2026-12-31"
+    assert contract()["scopes"]["update_sale_messages"] == "catalog:write"
+    tool = TOOLS["update_sale_messages"]
+    assert _inputs("update_sale_messages") == ({"sale_messages"}, {"sale_messages"})
+    assert tool["inputSchema"]["properties"]["sale_messages"]["enum"] == ["each", "daily", "off"]
+    assert (tool["annotations"]["readOnlyHint"], tool["annotations"]["idempotentHint"]) == (False, True)
+    assert "Buyers see nothing of it" in tool["description"]
+    assert "Off needs the owner's approval; each and daily are direct" in tool["description"]
+    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
+    assert f"(API revision 2026-12-31, {len(TOOLS)} tools" in readme and "| `update_sale_messages` |" in readme
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    entry = " ".join(changelog[changelog.index("## 0.14.0"):changelog.index("## 0.13.1")].split())
+    assert f"{len(TOOLS)} tools, from 73" in entry and "moves to API revision 2026-12-31" in entry
+    counts = PRESET_TOOL_COUNTS
+    for needle in (f"a Full token lists {counts['Full', 3]} tools ({counts['Full', 2]} for", f"{counts['Full', 1]} before reviews",
+                   f"Support {counts['Support', 3]}", f"Catalog and stock {counts['Catalog and stock', 3]}",
+                   f"Read-only {counts['Read-only', 3]}"):
+        assert needle in entry, needle
+    assert "`each` and `daily` change at once, `off` waits for the owner's Approve" in entry
+    skill = " ".join((ROOT / "plugins/shop/skills/store-health/SKILL.md").read_text(encoding="utf-8").split())
+    for needle in ("`update_sale_messages(sale_messages)`", "Change it only when the user asks",
+                   "Before `off`, say that nobody is told of a sale any more", "API revision before 2026-12-31",
+                   "`each` and `daily` change at once", "`off` waits for the owner's Approve in Telegram",
+                   "the answer is `pending_approval` and the messages go on until then",
+                   "Never say that they are off before `get_approval` says `done`",
+                   "`changed`: the owner chose another setting in the meantime"):
+        assert needle in skill, needle
+
+
+def test_no_text_says_that_switching_a_membership_plan_on_is_direct() -> None:
+    """Revision 2026-12-31: the owner's Approve switches it on; every table and list says so."""
+    skills = ROOT / "plugins/shop/skills"
+    assert "turning it on needs the owner's approval" in TOOLS["set_membership_active"]["description"]
+    rows = [line for path in (ROOT / "README.md", skills / "shop" / "SKILL.md")
+            for line in path.read_text(encoding="utf-8").splitlines() if line.startswith("| `set_membership_active` |")]
+    assert len(rows) == 2 and all(row.endswith("| approval for on; two-step for off |") for row in rows), rows
+    approvals = " ".join((skills / "shop" / "references" / "approvals.md").read_text(encoding="utf-8").split())
+    assert "switching a membership plan on (`set_membership_active` with `active` true)" in approvals
+    for path in (ROOT / "README.md", ROOT / "SECURITY.md"):
+        assert "switching a membership plan on" in " ".join(path.read_text(encoding="utf-8").split()), path.name
+    memberships = " ".join((skills / "memberships" / "SKILL.md").read_text(encoding="utf-8").split())
+    assert "only the store owner's Approve in Telegram switches a plan on" in memberships
+    for path in [ROOT / "README.md", *skills.rglob("*.md")]:
+        assert "switched on at once" not in path.read_text(encoding="utf-8"), path
+
+
+def test_no_text_says_that_switching_the_sale_messages_off_is_direct() -> None:
+    """Every table and list that names the write names the owner's Approve with it."""
+    skills = ROOT / "plugins/shop/skills"
+    rows = [line for path in (ROOT / "README.md", skills / "shop" / "SKILL.md")
+            for line in path.read_text(encoding="utf-8").splitlines() if line.startswith("| `update_sale_messages` |")]
+    assert len(rows) == 2
+    assert all(row.endswith("| direct; approval for `off` |") for row in rows), rows
+    approvals = " ".join((skills / "shop" / "references" / "approvals.md").read_text(encoding="utf-8").split())
+    assert "switching the messages about sales off (`update_sale_messages` with `off`)" in approvals
+    for path in (ROOT / "README.md", ROOT / "SECURITY.md"):
+        assert "switching the messages about sales off" in " ".join(path.read_text(encoding="utf-8").split()), path.name
+    health = " ".join((skills / "store-health" / "SKILL.md").read_text(encoding="utf-8").split())
+    assert "changes it at once" not in health
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert "(`catalog:write`, direct)" not in changelog[changelog.index("## 0.14.0"):changelog.index("## 0.13.1")]

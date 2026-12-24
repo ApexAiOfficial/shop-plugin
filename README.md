@@ -13,7 +13,7 @@ Refunds never go through the plugin.
 
 | | |
 | --- | --- |
-| Version | 0.13.1 ([changelog](CHANGELOG.md)) |
+| Version | 0.14.0 ([changelog](CHANGELOG.md)) |
 | Status | Reads and changes, with confirmations and Telegram approvals enforced by the store |
 | Stores | ApexAi-operated Shop Bot stores, opened in @ApexAiStores_bot on Telegram |
 | Hosts | Claude Code only: the claude.ai apps (chat and Cowork) load the skills but not the store's tools. Codex and other MCP clients: [docs/other-clients.md](docs/other-clients.md) |
@@ -55,9 +55,11 @@ the store, not the plugin, enforces confirmations, approvals and daily limits.
 ## Requirements
 
 - Claude Code 2.1.282 or later (the version CI checks). The plugin's tools load only in Claude Code.
+  Claude Code itself is a paid Anthropic product.
 - A Shop Bot store opened in @ApexAiStores_bot on Telegram. If `/apitoken` in your store bot says the API is not
   available, write to support@apexaiofficial.com.
-- An API token: only the store's owner can create one.
+- An API token: only the store's owner can create one. It lasts 30, 90 or 365 days, whichever you choose; then
+  you create a new one.
 
 To open a store, start @ApexAiStores_bot on Telegram. The current offer and prices are on
 [apexaiofficial.com/shop](https://apexaiofficial.com/shop).
@@ -73,7 +75,7 @@ claude plugin install shop@shop-plugin
 
 Or in one step inside a Claude Code session: `/plugin install shop --marketplace ApexAiOfficial/shop-plugin`.
 
-To pin a release: `claude plugin marketplace add ApexAiOfficial/shop-plugin#v0.13.1`.
+To pin a release: `claude plugin marketplace add ApexAiOfficial/shop-plugin#v0.14.0`.
 
 ## Configure
 
@@ -115,7 +117,7 @@ token's scopes and its expiry. `/mcp` shows the `shop` server and its state.
 | --- | --- |
 | `shop` | What the plugin can do, which tool does what, scopes, levels, limits and error codes |
 | `setup` | Connecting, checking the connection, token presets and problems |
-| `store-health` | What needs attention: payments waiting for an operator, low stock, open tickets; what the store does for buyers; who works in the store (read only) |
+| `store-health` | What needs attention: payments waiting for an operator, low stock, open tickets; what the store does for buyers; who works in the store; how the owner hears of sales, the one thing it can change |
 | `sales` | Revenue, top items, a period compared with the one before |
 | `catalog` | Finding, creating, editing, pricing, publishing, moving and deleting items and categories; free items, variants, bundles, product files, version labels, item texts in your store's other languages |
 | `memberships` | Membership plans: price changes (new joins only; live members keep their price), switching a plan on or off; paid channels and groups (read only) |
@@ -138,8 +140,9 @@ token's scopes and its expiry. `/mcp` shows the `shop` server and its state.
 - "Put the Templates category on 20% off until Sunday, and give item 12 10% off from 3 copies." (If the sale,
   the quantity discount and the deepest coupon together could take a price under half, Claude reports the
   change as waiting for your Approve in Telegram.)
-- "Import the keys in keys.txt into item 12." (Before reading the file, Claude tells you that keys passing
-  through the conversation reach the AI provider, and suggests `/addkeys` with a file for sensitive batches.)
+- "Import the keys in keys.txt into item 12." (Before reading the file, Claude checks that the item sells keys
+  already: the first import is the store owner's, with `/addkeys` or in the admin app. It also tells you that keys
+  passing through the conversation reach the AI provider, and suggests `/addkeys` with a file for sensitive batches.)
 - "Restore the downloads for order 1042, then reply to ticket 31 that the download link was reset, and close
   the ticket."
 - "Show the review queue. Publish honest reviews of any rating, reject spam, and draft a thank-you response
@@ -168,7 +171,7 @@ token's scopes and its expiry. `/mcp` shows the `shop` server and its state.
 
 Each change is one of three kinds. The store decides which, from the change itself:
 
-- **Direct:** one call. Routine edits: a new item, a new description, a raise, publishing, a reply, ending a
+- **Direct:** one call. Routine edits: a new item, a new description, most raises, publishing, a reply, ending a
   sale, clearing or lowering quantity discounts.
 - **Two-step:** deleting items and categories, releasing held keys, switching off a used
   coupon, bulk repricing, changing a membership plan's price or switching a plan off, rejecting or hiding a
@@ -176,14 +179,14 @@ Each change is one of three kinds. The store decides which, from the change itse
   you and confirms only after you agree. A confirmation is single use and expires in 5 minutes.
 - **Approval:** a price write that lets a buyer reach under half of the price of the last 24 hours, measured at
   the lowest price a buyer could reach (the best sale, then the item's top quantity tier, then the deepest
-  coupon): a price cut (an item, a variant or a bulk reprice; a cut to 0 included), a new sale, deeper quantity
+  coupon): a price cut (an item, a variant or a bulk reprice), a cut of one item to 0 (a bulk reprice takes no 0), a new sale, deeper quantity
   tiers or a coupon; a new variant priced under half of the cheapest one, an item added to a bundle that leaves it
   under half of what its items sell for apart, a coupon of 50% or more or with unlimited or more than 1,000 uses, a membership price
   cut to less than half, a support reply, review response or custom-order question or reason with a link or
   contact details, publishing a review that holds them, catalog text (a title, description, translation, variant
   label or version label) with a link or contact details, a price raise that leaves a bundle under half, every
   more generous change of loyalty points (switching on; while on, a higher rate, a larger share or a shorter
-  hold), every void of licence keys, every broadcast, and every block or unblock of a customer. The store answers `pending_approval`, and the store bot sends the store
+  hold), switching a membership plan on, every void of licence keys, every broadcast, switching the messages about sales off, and every block or unblock of a customer. The store answers `pending_approval`, and the store bot sends the store
   owner a card in its private chat; nothing happens until the owner taps Approve (within 15 minutes), and Claude
   reports the change as waiting until then. Price changes a manager makes in the store bot's chat are measured the
   same way and wait for the owner's Approve too.
@@ -267,10 +270,11 @@ contact details also waits for the owner's approval.
 | `delete_category`, `delete_item` | `catalog:write` | two-step |
 | `reprice_items` | `catalog:write` and `pricing:write` | two-step; approval if any cut is deep |
 | `set_membership_price` | `catalog:write` and `pricing:write` | two-step; approval for a deep price cut |
-| `set_membership_active` | `catalog:write` | direct to switch on; two-step to switch off |
+| `set_membership_active` | `catalog:write` | approval for on; two-step for off |
 | `create_offer`, `set_qty_tiers` | `catalog:write` and `pricing:write` | direct; approval when a buyer could reach a price under half |
 | `update_loyalty` | `catalog:write` and `pricing:write` | direct; approval for every more generous change |
 | `end_offer` | `catalog:write` and `pricing:write` | direct |
+| `update_sale_messages` | `catalog:write` | direct; approval for `off` |
 | `create_coupon`, `update_coupon` | `coupons:write` | direct; two-step to switch off a used coupon; approval for a large coupon, or when a buyer could reach a price under half |
 | `stage_key_import`, `commit_key_import` | `inventory:write` | direct (the stage changes nothing) |
 | `void_keys` | `inventory:write` | approval, always |
@@ -285,7 +289,7 @@ contact details also waits for the owner's approval.
 | `clarify_custom_order`, `reject_custom_order` | `custom_orders:write` | two-step; approval with contact details |
 
 The full definitions, with input and output schemas, are in
-[contracts/merchant-mcp-v1.json](contracts/merchant-mcp-v1.json) (API revision 2026-12-30, 73 tools: the reads,
+[contracts/merchant-mcp-v1.json](contracts/merchant-mcp-v1.json) (API revision 2026-12-31, 74 tools: the reads,
 paid channels and groups, orders paid outside Telegram, the staff list, timed sales and the back-in-stock count
 included, and every change
 in the tables above, approvals, broadcasts, variants, bundles, file requests, repricing, sales and quantity
@@ -315,7 +319,7 @@ older API revision does not list the newer tools.
 | A customer cannot be blocked (`invalid_request`) | The account is an owner's or belongs to your staff | Remove a staff member with `/staff` first |
 | A translation is refused (`invalid_request`) | The language is your store's default (its text is the item's own), or one your store does not offer | Edit the item itself, or pick one of the languages the message names |
 | `store_suspended` | The store is suspended | Publishing, switching a membership plan on, creating or widening coupons, a new sale, deeper quantity tiers, more generous loyalty points and broadcasts wait until it is back; other changes, ending a sale included, still work |
-| A change "waits for approval" (`pending_approval`) | It is a price a buyer could reach under half (a cut, a new sale, deeper quantity tiers or a coupon, every discount counted; a membership plan's cut included), a new variant under half of the cheapest, a bundle add that leaves the bundle under half of its items' prices, a large coupon, more generous loyalty points, a text buyers read with a link or contact details (catalog text or its translation, a reply, a review response, a custom-order question or reason, or a review to publish), voided licence keys, a broadcast, or a customer's block or unblock | The store owner taps Approve on the card the store bot sent; ask Claude to check it afterwards |
+| A change "waits for approval" (`pending_approval`) | It is a price a buyer could reach under half (a cut, a new sale, deeper quantity tiers or a coupon, every discount counted; a membership plan's cut included), a new variant under half of the cheapest, a bundle add that leaves the bundle under half of its items' prices, a large coupon, more generous loyalty points, a text buyers read with a link or contact details (catalog text or its translation, a reply, a review response, a custom-order question or reason, or a review to publish), voided licence keys, a broadcast, a membership plan switched on, switching the messages about sales off, or a customer's block or unblock | The store owner taps Approve on the card the store bot sent; ask Claude to check it afterwards |
 | `daily_cap` | A daily limit is reached | Wait until the time Claude reports |
 | `rate_limited` | A reports or changes budget is spent (too many calls of any kind fail with HTTP 429 instead) | Wait the `retry_after` seconds |
 | `window_too_long` | Orders span at most 92 days per call | Ask for shorter periods |
@@ -345,7 +349,7 @@ The plugin contacts nothing else, and sends no telemetry.
   every buyer lookup (a buyer filter, a ticket that shows its buyer, or a look at a customer), in its audit log.
 - What the store keeps, and for how long, is in ApexAi's
   [privacy policy](https://apexaiofficial.com/privacy#shop-plugin). In short: a token only as a hash, deleted
-  30 days after it is revoked or expires; the record of each call for 48 hours; approval cards for 7 days after
+  30 days after it is revoked or expires; the record of each change for 48 hours; approval cards for 7 days after
   they end; the audit log while the store exists. ApexAi does not receive your Claude Code conversation.
 
 ## Security
@@ -364,7 +368,7 @@ claude plugin uninstall shop@shop-plugin
 claude plugin marketplace remove shop-plugin
 ```
 
-A marketplace added with a release tag (for example `#v0.13.1`) stays on that release when you update it.
+A marketplace added with a release tag (for example `#v0.14.0`) stays on that release when you update it.
 
 To stop access at the source, revoke the token in `/apitoken`: it stops working at once.
 

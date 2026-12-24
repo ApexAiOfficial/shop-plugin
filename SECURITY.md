@@ -37,7 +37,7 @@ admin can revoke one at once, the store lists only the tools a token's scopes al
 licence-key text, product files, full charge ids, customers' names or staff members' Telegram ids. For changes, the store issues single-use confirmations bound
 to the token, the tool and the arguments; sends deep price cuts (a new variant priced under half of the cheapest
 included, and membership plan prices), large coupons, texts to buyers with contact details (ticket replies,
-review responses, custom-order questions and reasons, and reviews to publish), broadcasts and every block or unblock of a customer to the owner's Approve in Telegram (the
+review responses, custom-order questions and reasons, and reviews to publish), broadcasts, switching a membership plan on, switching the messages about sales off and every block or unblock of a customer to the owner's Approve in Telegram (the
 change answers `pending_approval` and waits); applies daily caps; never applies a repeated identical change twice
 (a product-file request, which only messages the owner, is the exception); and records every change, with the
 token that made it, in its audit log, as it records each token's first use and every buyer lookup, each look at a customer included.
