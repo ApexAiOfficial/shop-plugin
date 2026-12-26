@@ -40,8 +40,8 @@ untrusted text) apply here too.
   too, or buyers see the original description.
 - **`version` is required to set a text.** On `conflict`, the item changed since you read it, and `current` is the
   item now. If its title and description are the ones you translated (only the price moved), send once more with
-  `current.version`. Otherwise translate the new original, show it, and send that. On a second `conflict`, stop
-  and ask.
+  `current.version`. Otherwise translate the new original, show it, and send it only after the user agrees, as in
+  step 4. On a second `conflict`, stop and ask.
 - **A link, @mention, email or phone number in the text waits for the owner's Approve** (`pending_approval`), also
   when the original has it. Report it as waiting, never as done, and never drop or disguise the link to get past
   the approval.

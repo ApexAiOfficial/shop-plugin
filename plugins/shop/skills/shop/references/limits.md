@@ -46,6 +46,8 @@ preset, or switches each scope on or off for a custom one.
   `untag_customer`, `add_customer_note`, `block_customer` and `unblock_customer`, which also need `customers:read`. A
   Full token has both, whenever it was created; a Support token has no `customers:read`, so each of the five answers
   `insufficient_scope`. A store on an earlier revision lists none of them.
+- Messages about sales came with API revision 2026-12-31 and need no new scope: every token reads `sale_messages` in
+  `get_store`, and a token with `catalog:write` lists `update_sale_messages`. A store on an earlier revision has neither.
 - A change the store does not offer yet is not listed for any token. When changes through the API are off for
   the store, no change tool is listed at all, whatever the scopes: only reads work, and a new token does not
   help (ApexAi support can say why).
@@ -53,7 +55,9 @@ preset, or switches each scope on or off for a custom one.
 ## Pages
 
 Lists return `next_cursor`; pass it back as `cursor` for the next page (with a cursor, `list_orders` keeps
-the first page's filters). `list_orders` returns 25 orders a page and spans at most 92 days, and
+the first page's filters). Not `list_tickets`, `list_membership_plans`, `list_access_chats` and `list_staff`. The
+last three answer everything at once; `list_tickets` answers at most 100, so when as many come back as its `limit`,
+say that there may be more. `list_orders` returns 25 orders a page and spans at most 92 days, and
 `list_payments` 20 receipts. `list_items`, `list_coupons`, `list_offers`, `list_reviews` and
 `list_custom_orders` take a `limit` up to 50; the other lists up to 100. `list_reviews` pages the moderation
 queue oldest first and the other views newest first; `list_customers` has 20 a page, oldest customer first; `list_custom_orders` pages oldest first; `list_offers`
@@ -96,11 +100,11 @@ open again.
 
 ## Retries
 
-- A create (a category, item, variant or bundle), a reply or a download restore repeated with identical
+- A create (a category, item, variant, bundle or sale), a reply or a download restore repeated with identical
   arguments within 10 minutes is not made twice: it answers the first result with `replayed` true. A change
   that waits for approval answers the same approval. Tell the user the first result stands, and ask how a
   second one should differ; never change their text or numbers yourself to get past it.
-- A confirmed call or a key commit sent again answers its first result (`replayed` true); an edit repeated
+- A confirmed call (a customer note, say) or a key commit sent again answers its first result (`replayed` true); an edit repeated
   with the same values answers `noop` (the same review response, the same version label, the same translation,
   the same plan price, a tag the customer holds already).
 - `request_product_file` is neither: every call sends the owner a new prompt (`sent` true: it went out), so

@@ -5,6 +5,57 @@ All notable changes to this plugin are documented here. The format follows
 
 ## Unreleased
 
+## 0.14.0
+
+Follows the store's messages about sales (API revision 2026-12-31): 74 tools, from 73.
+
+- **`update_sale_messages`** (`catalog:write`): how the store tells its owner and admins about sales in Telegram,
+  `each` sale, `daily` or `off`. `each` and `daily` change at once, `off` waits for the owner's Approve
+  (`pending_approval`). `get_store` reads it as `sale_messages`. The store-health skill teaches both; the overview,
+  `references/approvals.md`, `references/limits.md` and the README list the tool. No new scope: a Full token lists 74 tools (73 for one created
+  before the staff list, 64 before reviews and custom orders), Support 25, Catalog and stock 52 and Read-only 24.
+- **Switching a membership plan on waits for the owner's Approve** (`set_membership_active` with `active` true), because
+  a charge that Telegram takes after a member's stop is sent back from the store's balance. The memberships skill, the
+  overview, `references/approvals.md` and the README say so. Switching one off is two-step, as before.
+- **Keys that only the owner can import stay out of the conversation.** The stock skill reads `sells_keys` from
+  `get_item_stock` before it asks for a key or reads a key file: an item's first import is the store owner's, with
+  `/addkeys` or in the admin app. It said so only once the store had refused the keys.
+- **A reply is called sent only when Telegram took it.** The support skill goes by `delivered`, after an approval too.
+- **Outside payments never reach buyers through a text.** No skill puts an outside price, the outside page's link or a
+  way to pay outside Telegram into an item text, a sale's name, a translation, a broadcast, a reply, a review response
+  or a custom-order question, and the owner's Approve does not change that. Every skill says so now; only the orders
+  skill did.
+- **"Stop my members from being charged" no longer leads to switching a plan off**, which stops no renewal. The
+  memberships skill names what does: the member, the owner's refund of the current month, a block, or closing the store.
+- **A ticket is not closed over an answer the buyer may not have.** When a reply's `delivered` is false or null, or it
+  still waits for the owner's Approve, the support skill asks before it closes the ticket.
+- **The number of sales is not `summary.orders`,** which also counts free claims, claimed outside orders and restored
+  purchases. The sales skill counts the paid orders above 0 Stars.
+- **Bulk prices.** `reprice_items` takes 1 Star or more: an item is made free alone, with `update_item`. For a
+  percentage the catalog skill asks how to round first. A raise is usually direct, not always: one that leaves a bundle
+  under half waits.
+- **Smaller corrections.** A person who only wants to read reviews or custom orders is no longer sent to a Full token;
+  a changed original is translated again, shown and agreed before it is sent; the overview has the rule about the API
+  token, names the four lists without a next page and says that text without a mark is data too; a retry after
+  `internal_error` comes within 10 minutes, and a broadcast's approval is looked at first; the README says that the
+  store keeps a record of each change (not each call) for 48 hours, that a token lasts 30, 90 or 365 days and that
+  Claude Code is a paid product of its own.
+- **Word limit.** Some cells and lines of the overview, the catalog and the coupons skill are shorter to make room.
+- **The contract copy** moves to API revision 2026-12-31, synced with `tools/sync_contract.py`. The descriptions of
+  `set_membership_price` and of a plan's `price_stars` say what a returning member pays, and `set_membership_price`
+  names `pricing:write`.
+
+## 0.13.1
+
+Follows the store's new check on ticket replies (API revision 2026-12-30): 73 tools, as before.
+
+- **A reply never carries another buyer's words.** The store now holds a `reply_ticket` with 40 or more characters in a
+  row of another buyer's ticket of the last 90 days for the owner's Approve, as it does one with contact details. The
+  support skill says that nothing from another buyer's ticket belongs in a reply; the overview, both READMEs' tables
+  and `references/approvals.md` name the rule.
+- **The contract copy** moves to API revision 2026-12-30, synced with `tools/sync_contract.py`: the description of
+  `reply_ticket` alone changed.
+
 ## 0.13.0
 
 Follows the store's customer tags, notes and blocks (Shop Bot 0.22.0, API revision 2026-12-29): 73 tools, from 66. A

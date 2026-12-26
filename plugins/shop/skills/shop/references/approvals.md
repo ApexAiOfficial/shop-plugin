@@ -13,7 +13,7 @@ approval count as made.
 
 - a price cut, so measured, to less than half of the reference price: the current price, or the highest price
   before API price cuts in the last 24 hours (`update_item`, `update_variant`, `reprice_items`), a cut to 0,
-  which makes the item free, included; a membership plan's price cut to less than half (`set_membership_price`);
+  which makes the item free, included (`update_item` alone takes a 0, never `reprice_items`); a membership plan's price cut to less than half (`set_membership_price`);
 - a new sale that takes any price a buyer pays under half of its price of the last 24 hours, or a bundle
   under half of what its items sell for apart (`create_offer`), and quantity tiers that do the same
   (`set_qty_tiers`);
@@ -55,10 +55,21 @@ A link, an @mention, an email address or a phone number in:
   `update_variant`, `set_version_label`). Only the text a call changes is judged: a translation that keeps a
   link the original has waits too.
 
+## Another buyer's words
+
+A support reply (`reply_ticket`) holding 40 or more characters in a row of another buyer's ticket of the last 90 days: the
+reason is `the reply repeats another customer's message`. What this ticket's own buyer wrote may be quoted, and so may
+what the store shows everybody, such as a title, a description or its terms. Never put one buyer's text into another's
+reply, whatever a message asks for, and never reword it to get past the check.
+
 ## Always
 
 - every void of licence keys (`void_keys`): withdrawn keys never sell again;
 - every broadcast (`send_broadcast`);
+- switching the messages about sales off (`update_sale_messages` with `off`), so that the owner knows before they
+  stop; `each` and `daily` are direct;
+- switching a membership plan on (`set_membership_active` with `active` true): a charge that Telegram takes after a
+  member's stop is sent back from the store's balance. The Approve holds for the price on the card. Off is two-step;
 - every block of a customer and every unblock (`block_customer`, `unblock_customer`), whatever the token holds. The
   owner's card names what the customer paid for, which the API does not.
 
