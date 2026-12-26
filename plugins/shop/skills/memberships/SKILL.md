@@ -75,7 +75,8 @@ alone. Say so, and name what does stop one:
 - a block (customers skill), always with the owner's Approve: that customer's memberships stop renewing, and the
   store refuses everything else they would do. It is for a customer the owner wants to block: never offer one
   only to stop a charge;
-- closing the store for good, which stops every member's renewal.
+- closing the store, even for an hour, stops every member's renewal, and reopening doesn't bring them back:
+  never suggest a short closing for this, and warn the user who plans one.
 
 If the user means new members, switching the plan off is the way (next section).
 

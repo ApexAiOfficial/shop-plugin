@@ -286,7 +286,7 @@ def test_no_plan_is_switched_off_to_stop_members_being_charged() -> None:
     part = text[text.index("## Stop members from being charged"):text.index("## Switch a plan off or on")]
     for needle in ("switching a plan off stops no renewal", "never switch a plan off for this request alone",
                    "Cancel renewal in `/membership`", "the owner's refund of the current month", "a block (customers skill)",
-                   "never offer one only to stop a charge", "closing the store for good"):
+                   "never offer one only to stop a charge", "closing the store, even for an hour, stops every member's renewal", "reopening doesn't bring them back"):
         assert needle in part, needle
 
 

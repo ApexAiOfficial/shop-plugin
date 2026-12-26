@@ -23,7 +23,8 @@ before, and no new scope.
   two-step list, the example prompts and the troubleshooting rows in the README.
 - **Memberships.** A plan's price is what whoever joins, or joins again, pays. A member who takes up an ended
   subscription again in Telegram pays the price it had (revision 2026-12-31; the store's descriptions changed, no tool
-  did).
+  did). Closing the store, even for an hour, stops every member's renewal, and reopening doesn't bring them back: the
+  skill said so only of closing it for good.
 - **The contract copy** moves to API revision 2027-01-01, synced with `tools/sync_contract.py`.
 - **Tests** pin the four reasons, the two-step answer, the skill's rules and the places that name them.
 
