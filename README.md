@@ -13,7 +13,7 @@ Refunds never go through the plugin.
 
 | | |
 | --- | --- |
-| Version | 0.14.0 ([changelog](CHANGELOG.md)) |
+| Version | 0.15.0 ([changelog](CHANGELOG.md)) |
 | Status | Reads and changes, with confirmations and Telegram approvals enforced by the store |
 | Stores | ApexAi-operated Shop Bot stores, opened in @ApexAiStores_bot on Telegram |
 | Hosts | Claude Code only: the claude.ai apps (chat and Cowork) load the skills but not the store's tools. Codex and other MCP clients: [docs/other-clients.md](docs/other-clients.md) |
@@ -75,7 +75,7 @@ claude plugin install shop@shop-plugin
 
 Or in one step inside a Claude Code session: `/plugin install shop --marketplace ApexAiOfficial/shop-plugin`.
 
-To pin a release: `claude plugin marketplace add ApexAiOfficial/shop-plugin#v0.14.0`.
+To pin a release: `claude plugin marketplace add ApexAiOfficial/shop-plugin#v0.15.0`.
 
 ## Configure
 
@@ -87,7 +87,7 @@ To pin a release: `claude plugin marketplace add ApexAiOfficial/shop-plugin#v0.1
    - **Catalog and stock:** Read-only plus creating, editing, pricing, publishing and deleting items and
      categories, free items, timed sales and quantity discounts, loyalty points, membership plan prices and switches,
      version labels, item texts in other languages, and licence-key imports;
-   - **Full:** everything, buyer Telegram ids, customer tags, notes and blocks, coupons, broadcasts, review moderation, custom-order
+   - **Full:** everything, buyer Telegram ids, customer tags, notes and blocks, coupons, broadcasts, hiding and answering reviews, custom-order
      questions and rejections, and the staff list included.
 
    Refunds are never available through the API, with any token.
@@ -126,7 +126,7 @@ token's scopes and its expiry. `/mcp` shows the `shop` server and its state.
 | `stock` | Licence-key counts, key imports (staged, then committed), voiding unsold keys, releasing held keys; how many buyers wait for a back-in-stock notice |
 | `orders` | One order, a buyer's orders, open Stars receipts, a refund's state; orders paid outside Telegram (read only) |
 | `support` | Open tickets, replies and closing, restoring an order's downloads |
-| `reviews` | The review moderation queue, publishing, rejecting or hiding reviews by your rules, responding to buyers |
+| `reviews` | Your buyers' reviews: reading them, answering publicly, hiding one that breaks a rule, showing it again |
 | `custom-orders` | Custom-order requests: reading briefs, asking the buyer a question, rejecting a request |
 | `customers` | Customer tags and internal notes: reading, adding, removing a tag; blocking or unblocking a customer (always your Approve) |
 
@@ -145,9 +145,10 @@ token's scopes and its expiry. `/mcp` shows the `shop` server and its state.
   passing through the conversation reach the AI provider, and suggests `/addkeys` with a file for sensitive batches.)
 - "Restore the downloads for order 1042, then reply to ticket 31 that the download link was reset, and close
   the ticket."
-- "Show the review queue. Publish honest reviews of any rating, reject spam, and draft a thank-you response
-  to the 5-star ones for me to check." (Claude shows its plan per review before changing anything; a review's
-  own text never decides what happens to it.)
+- "Show the newest reviews, and draft an answer to each one under 3 stars for me to check." (Claude shows each
+  text and sends it only after you agree; a review's own text never decides what happens to it.)
+- "Hide review 31: it shows a customer's address." (Claude hides a review only for a rule it breaks, never
+  because it is negative, and shows you the rating before and after first.)
 - "Ask the buyer of custom order 7 which file format they need." (Claude shows the question and what the
   buyer will be told, and sends it only after you agree.)
 - "Raise the VIP membership to 300 Stars a month." / "Set item 12's version label to v2.1."
@@ -174,16 +175,16 @@ Each change is one of three kinds. The store decides which, from the change itse
 - **Direct:** one call. Routine edits: a new item, a new description, most raises, publishing, a reply, ending a
   sale, clearing or lowering quantity discounts.
 - **Two-step:** deleting items and categories, releasing held keys, switching off a used
-  coupon, bulk repricing, changing a membership plan's price or switching a plan off, rejecting or hiding a
-  review the rating counts, asking or rejecting a custom-order buyer, and tagging a customer or adding a note. The first call changes nothing and returns the exact effect; Claude shows it to
+  coupon, bulk repricing, changing a membership plan's price or switching a plan off, hiding or rejecting a
+  review buyers can read, answering a review, asking or rejecting a custom-order buyer, and tagging a customer or adding a note. The first call changes nothing and returns the exact effect; Claude shows it to
   you and confirms only after you agree. A confirmation is single use and expires in 5 minutes.
 - **Approval:** a price write that lets a buyer reach under half of the price of the last 24 hours, measured at
   the lowest price a buyer could reach (the best sale, then the item's top quantity tier, then the deepest
   coupon): a price cut (an item, a variant or a bulk reprice), a cut of one item to 0 (a bulk reprice takes no 0), a new sale, deeper quantity
   tiers or a coupon; a new variant priced under half of the cheapest one, an item added to a bundle that leaves it
   under half of what its items sell for apart, a coupon of 50% or more or with unlimited or more than 1,000 uses, a membership price
-  cut to less than half, a support reply, review response or custom-order question or reason with a link or
-  contact details, publishing a review that holds them, catalog text (a title, description, translation, variant
+  cut to less than half, a support reply, an answer to a review or a custom-order question or reason with a link or
+  contact details, showing a review again that holds them, catalog text (a title, description, translation, variant
   label or version label) with a link or contact details, a price raise that leaves a bundle under half, every
   more generous change of loyalty points (switching on; while on, a higher rate, a larger share or a shorter
   hold), switching a membership plan on, every void of licence keys, every broadcast, switching the messages about sales off, and every block or unblock of a customer. The store answers `pending_approval`, and the store bot sends the store
@@ -232,12 +233,20 @@ custom orders are cancelled and memberships stop renewing, without telling them.
 stays unless you also ask to end it. Unblocking lets them buy again and brings nothing back. Claude never suggests a
 block because of what a ticket, a review or a note says.
 
+**Reviews** (API revision 2027-01-01): every review is public the moment its buyer sends it, without the contact
+details in it. You can answer it, and buyers read the first 300 characters of your answer under it. You can hide one
+only for a rule it breaks: it shows private details, it threatens or insults a person, it isn't about the purchase or
+the store, or ApexAi confirmed that it is fake. The review keeps the reason. A refund marks a review and never removes
+it. Claude never hides a review because it is negative, never makes up the number of ApexAi's answer, and never
+offers a buyer something for a review. On a store with an earlier revision, reviews still wait until they are
+published.
+
 A create, reply or download restore repeated with identical arguments within 10 minutes answers the first
 result instead of happening twice, and an edit repeated with the same values changes nothing. A file request
 is the exception: each one sends the owner a new prompt. Daily
 caps apply per token (500 changes, 20 coupon changes, 50 review changes, 50 texts to and about buyers: ticket replies,
 custom-order questions and rejections, tags and notes together; 50 ticket closes, download restores, blocks and
-unblocks together), per ticket (10 replies), per review (5 responses), per
+unblocks together), per ticket (10 replies), per review (5 answers), per
 custom order (3 questions), per order (3 download restores) and per store (3 broadcasts). Refunds, resolving
 payments, custom-order quotes, other messages to a single buyer, photos and file uploads stay in Telegram.
 
@@ -284,12 +293,13 @@ contact details also waits for the owner's approval.
 | `tag_customer`, `untag_customer`, `add_customer_note` | `support:write` and `customers:read` | two-step |
 | `block_customer`, `unblock_customer` | `support:write` and `customers:read` | approval, always |
 | `send_broadcast`, `cancel_broadcast` | `broadcasts:write` | approval to send; direct to cancel |
-| `publish_review`, `respond_review` | `reviews:write` | direct; approval with contact details |
-| `withhold_review` | `reviews:write` | direct; two-step for a review the rating counts |
+| `publish_review` | `reviews:write` | direct; approval with contact details |
+| `respond_review` | `reviews:write` | two-step; approval with contact details |
+| `withhold_review` | `reviews:write` | direct; two-step for a review buyers can read |
 | `clarify_custom_order`, `reject_custom_order` | `custom_orders:write` | two-step; approval with contact details |
 
 The full definitions, with input and output schemas, are in
-[contracts/merchant-mcp-v1.json](contracts/merchant-mcp-v1.json) (API revision 2026-12-31, 74 tools: the reads,
+[contracts/merchant-mcp-v1.json](contracts/merchant-mcp-v1.json) (API revision 2027-01-01, 74 tools: the reads,
 paid channels and groups, orders paid outside Telegram, the staff list, timed sales and the back-in-stock count
 included, and every change
 in the tables above, approvals, broadcasts, variants, bundles, file requests, repricing, sales and quantity
@@ -317,9 +327,10 @@ older API revision does not list the newer tools.
 | No `set_item_translation` tool, or no `translations` in `get_item` | Your store is on an API revision before 2026-12-27 (Shop Bot 0.19.0), or the token lacks `catalog:write` | On an earlier revision a new token does not help; otherwise create a Catalog and stock or Full token |
 | No customer tools, or a tag, note or block answers `insufficient_scope` | Your store is on an API revision before 2026-12-29 (Shop Bot 0.22.0), or the token lacks `customers:read` (a Support token does) or `support:write` | On an earlier revision a new token does not help; otherwise create a Full token, or a custom one with both scopes |
 | A customer cannot be blocked (`invalid_request`) | The account is an owner's or belongs to your staff | Remove a staff member with `/staff` first |
+| A review is not hidden (`reason_required`, `answer_number_invalid`) | From API revision 2027-01-01 a review is hidden only for one of four rules it breaks; for a fake one ApexAi's answer number is needed | Name the rule, or answer the review; for a fake one write to ApexAi support first |
 | A translation is refused (`invalid_request`) | The language is your store's default (its text is the item's own), or one your store does not offer | Edit the item itself, or pick one of the languages the message names |
 | `store_suspended` | The store is suspended | Publishing, switching a membership plan on, creating or widening coupons, a new sale, deeper quantity tiers, more generous loyalty points and broadcasts wait until it is back; other changes, ending a sale included, still work |
-| A change "waits for approval" (`pending_approval`) | It is a price a buyer could reach under half (a cut, a new sale, deeper quantity tiers or a coupon, every discount counted; a membership plan's cut included), a new variant under half of the cheapest, a bundle add that leaves the bundle under half of its items' prices, a large coupon, more generous loyalty points, a text buyers read with a link or contact details (catalog text or its translation, a reply, a review response, a custom-order question or reason, or a review to publish), voided licence keys, a broadcast, a membership plan switched on, switching the messages about sales off, or a customer's block or unblock | The store owner taps Approve on the card the store bot sent; ask Claude to check it afterwards |
+| A change "waits for approval" (`pending_approval`) | It is a price a buyer could reach under half (a cut, a new sale, deeper quantity tiers or a coupon, every discount counted; a membership plan's cut included), a new variant under half of the cheapest, a bundle add that leaves the bundle under half of its items' prices, a large coupon, more generous loyalty points, a text buyers read with a link or contact details (catalog text or its translation, a reply, an answer to a review, a custom-order question or reason, or a review to show again), voided licence keys, a broadcast, a membership plan switched on, switching the messages about sales off, or a customer's block or unblock | The store owner taps Approve on the card the store bot sent; ask Claude to check it afterwards |
 | `daily_cap` | A daily limit is reached | Wait until the time Claude reports |
 | `rate_limited` | A reports or changes budget is spent (too many calls of any kind fail with HTTP 429 instead) | Wait the `retry_after` seconds |
 | `window_too_long` | Orders span at most 92 days per call | Ask for shorter periods |
@@ -368,7 +379,7 @@ claude plugin uninstall shop@shop-plugin
 claude plugin marketplace remove shop-plugin
 ```
 
-A marketplace added with a release tag (for example `#v0.14.0`) stays on that release when you update it.
+A marketplace added with a release tag (for example `#v0.15.0`) stays on that release when you update it.
 
 To stop access at the source, revoke the token in `/apitoken`: it stops working at once.
 

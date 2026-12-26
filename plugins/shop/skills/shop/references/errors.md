@@ -33,7 +33,9 @@ it answers `pending_approval` (see "Approval outcomes" below).
 | `nothing_to_stock` | A first key import in which every key was a duplicate or too long | Check the keys; nothing was staged |
 | `ticket_closed` | The ticket is closed and takes no reply | Tell the user; the buyer can open a new ticket |
 | `wrong_state` | A review is a draft or was replaced by the buyer (`current` shows it), or a custom-order request's status does not allow it (`current_status`) | Read it again and tell the user; never retry unchanged |
-| `not_publishable` | The review was withdrawn: its order was refunded, or its buyer forgotten | Tell the user; it can never be published |
+| `reason_required` | A review is hidden or rejected only for a rule it breaks, and the call named none | Ask which of the four rules it breaks (reviews skill); if none, offer to answer it |
+| `answer_number_invalid` | `fake_confirmed` needs the number of ApexAi's answer, `RV-YYYYMMDD-NN` | Ask the user for it; never make one up |
+| `not_publishable` | The review was withdrawn: its buyer was forgotten, or a store before API revision 2027-01-01 withdrew it with a refund | Tell the user; it can never be published |
 | `invalid_request` | The store refused the change; the message is what the store bot would tell the owner, and may name a Telegram command | Report the message; do not resend the same change |
 | `forbidden` | The store does not let this token make that change | Report the message |
 | `writes_disabled` | Changes through the API are off for this store | Only read; ApexAi support can say why |
