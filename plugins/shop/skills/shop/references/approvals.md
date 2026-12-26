@@ -58,7 +58,9 @@ A link, an @mention, an email address or a phone number in:
 ## Always
 
 - every void of licence keys (`void_keys`): withdrawn keys never sell again;
-- every broadcast (`send_broadcast`).
+- every broadcast (`send_broadcast`);
+- every block of a customer and every unblock (`block_customer`, `unblock_customer`), whatever the token holds. The
+  owner's card names what the customer paid for, which the API does not.
 
 ## Never through the API
 

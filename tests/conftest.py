@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / "plugins" / "shop"
 SKILLS_DIR = PLUGIN / "skills"
 SKILLS = sorted(path.parent.name for path in SKILLS_DIR.glob("*/SKILL.md"))
-EXPECTED_SKILLS = ["catalog", "coupons", "custom-orders", "loyalty", "memberships", "orders", "reviews", "sales", "setup",
+EXPECTED_SKILLS = ["catalog", "coupons", "custom-orders", "customers", "loyalty", "memberships", "orders", "reviews", "sales", "setup",
                    "shop", "stock", "store-health", "support"]
 CONTRACT = ROOT / "contracts" / "merchant-mcp-v1.json"
 

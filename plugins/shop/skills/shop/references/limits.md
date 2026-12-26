@@ -12,7 +12,7 @@ preset, or switches each scope on or off for a custom one.
 | Read-only | Every read except `customers:read`, `support:read` and `staff:read`: catalog, stock, orders, reports, coupons, reviews and custom orders. Changes nothing |
 | Support | `catalog:read`, `orders:read`, `support:read`, `support:write` and `fulfillment:write`: no buyer ids, coupons, catalog changes, reviews or custom orders |
 | Catalog and stock | Read-only plus `catalog:write`, `pricing:write` and `inventory:write` (items and their texts in other languages, prices, sales and quantity discounts, membership plans, version labels, keys) |
-| Full | Every scope, including `customers:read` (buyer Telegram ids, and `list_orders` with `buyer`), `coupons:write`, `broadcasts:write`, `reviews:write` and `custom_orders:write`; created on Shop Bot 0.15.0 or later, also `staff:read` (the staff list, `list_staff`) |
+| Full | Every scope, including `customers:read` (buyer Telegram ids, `list_orders` with `buyer`, and customers' tags, notes and blocks), `coupons:write`, `broadcasts:write`, `reviews:write` and `custom_orders:write`; created on Shop Bot 0.15.0 or later, also `staff:read` (the staff list, `list_staff`) |
 
 - Without `customers:read`, buyer ids come back as `null`. Reviews and custom orders never name their buyer,
   whatever the scopes.
@@ -41,6 +41,11 @@ preset, or switches each scope on or off for a custom one.
   with `catalog:read` reads them in `get_item`'s `translations`, and one with `catalog:write` lists
   `set_item_translation`. A store on an earlier revision sends no `translations` and lists no
   `set_item_translation`.
+- Customer tags, notes and blocks came with Shop Bot 0.22.0 (API revision 2026-12-29) and need no new scope: a token
+  with `customers:read` lists `get_customer` and `list_customers`, and one with `support:write` lists `tag_customer`,
+  `untag_customer`, `add_customer_note`, `block_customer` and `unblock_customer`, which also need `customers:read`. A
+  Full token has both, whenever it was created; a Support token has no `customers:read`, so each of the five answers
+  `insufficient_scope`. A store on an earlier revision lists none of them.
 - A change the store does not offer yet is not listed for any token. When changes through the API are off for
   the store, no change tool is listed at all, whatever the scopes: only reads work, and a new token does not
   help (ApexAi support can say why).
@@ -51,7 +56,7 @@ Lists return `next_cursor`; pass it back as `cursor` for the next page (with a c
 the first page's filters). `list_orders` returns 25 orders a page and spans at most 92 days, and
 `list_payments` 20 receipts. `list_items`, `list_coupons`, `list_offers`, `list_reviews` and
 `list_custom_orders` take a `limit` up to 50; the other lists up to 100. `list_reviews` pages the moderation
-queue oldest first and the other views newest first; `list_custom_orders` pages oldest first; `list_offers`
+queue oldest first and the other views newest first; `list_customers` has 20 a page, oldest customer first; `list_custom_orders` pages oldest first; `list_offers`
 pages live and upcoming sales ending soonest first, or every sale newest first.
 
 ## Budgets
@@ -72,12 +77,12 @@ and never retry before.
 | Changes | 500 per token |
 | Coupon changes | 20 per token |
 | Review moderations (`publish_review`, `withhold_review`, `respond_review`) | 50 per token |
-| Texts to buyers: ticket replies, custom-order questions and rejections together | 50 per token |
+| Ticket replies, custom-order questions and rejections, customer tags and notes, together | 50 per token |
 | Replies to one ticket | 10, across tokens |
 | Responses to one review | 5, across tokens |
 | Questions to one custom order's buyer | 3, across tokens |
 | Download restores of one order | 3, across tokens |
-| Ticket closes and download restores | 50 per token, together |
+| Ticket closes, download restores, blocks and unblocks | 50 per token, together |
 | Approval requests | 30 per token, 5 pending at a time |
 | Broadcasts | 3 per store, the bot's own included |
 
@@ -97,7 +102,7 @@ open again.
   second one should differ; never change their text or numbers yourself to get past it.
 - A confirmed call or a key commit sent again answers its first result (`replayed` true); an edit repeated
   with the same values answers `noop` (the same review response, the same version label, the same translation,
-  the same plan price).
+  the same plan price, a tag the customer holds already).
 - `request_product_file` is neither: every call sends the owner a new prompt (`sent` true: it went out), so
   never repeat it unless the user asks.
 - A refused call is not stored: fix the cause and call again.
@@ -105,7 +110,7 @@ open again.
 ## Never returned, and not through the API
 
 - **Never returned:** licence-key text, product files, full Telegram charge ids, the buyer or order behind a
-  review, the buyer of a custom-order request, a staff member's Telegram id, the token itself.
+  review, the buyer of a custom-order request, a staff member's Telegram id, a customer's name or username, the reason of a block, the token itself.
 - **Not through the API:** refunds, resolving payments, invoices, messages to one buyer (other than a ticket
   reply, or a custom-order question or rejection), custom-order quotes, product photos and file uploads
   (`request_product_file` asks the owner for the file), AI settings. The owner does these in Telegram, with

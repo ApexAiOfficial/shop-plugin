@@ -3,7 +3,7 @@
 Shop Bot is a Telegram store for digital goods, priced in Telegram Stars, that ApexAi runs for you. With this
 plugin, its merchants run their store from Claude Code in plain language: sales and what needs attention,
 catalog, translations, prices and discounts, free items, loyalty points, coupons, licence keys, support
-tickets, download restores, reviews and custom-order requests.
+tickets, download restores, reviews, custom-order requests, and customer tags, notes and blocks.
 
 **Claude Code only.** The claude.ai apps (chat and Cowork) load the plugin's skills but not the store's tools,
 whose address and token come from settings those apps do not ask for.
@@ -35,7 +35,7 @@ claude plugin install shop@shop-plugin
 1. In a private chat with your store bot, send `/apitoken new Claude` and pick what the token may do:
    Read-only (changes nothing), Support (tickets and download restores), Catalog and stock (items, prices,
    discounts, loyalty points, categories, membership plans and keys) or Full (everything, coupons, broadcasts,
-   reviews, custom orders and the staff list included). Pick the smallest that covers the job. The bot shows
+   reviews, custom orders, customers and the staff list included). Pick the smallest that covers the job. The bot shows
    the token once, with a copy button, and your store's MCP address.
 2. In Claude Code, run `/plugin`, open Shop Bot under Installed, choose Configure options, and enter the
    address and the token. Then run `/reload-plugins`.
@@ -48,7 +48,6 @@ Never paste the token into the chat. Claude Code keeps it in its secure storage,
 - "What needs my attention in the shop today?"
 - "How did sales do in the last 30 days compared with the 30 before? Top items?"
 - "Create a 'Templates' category and add a 'Notion budget template' item for 250 Stars."
-- "Create a coupon SPRING20: 20% off, 200 uses, until the end of the month."
 - "Put my Templates category on 20% off until Sunday."
 - "Restore the downloads for order 1042, then reply to ticket 31 that the link was reset, and close it."
 - "Show the review queue. Publish honest reviews of any rating and reject spam."
@@ -62,7 +61,7 @@ The token's preset decides what Claude may change, and the store, not the plugin
 - **Two-step:** deletions and other destructive changes first return the exact effect and change nothing.
   Claude shows you that effect and confirms only after you agree.
 - **Approval:** big changes (a price a buyer could reach under half with every discount counted, more generous
-  loyalty points, large coupons, broadcasts, voiding licence keys, text buyers read with contact details) wait
+  loyalty points, large coupons, broadcasts, voiding licence keys, customer blocks, text buyers read with contact details) wait
   until the store owner taps Approve on the store bot's card in Telegram. Claude reports them as waiting until
   then.
 
@@ -77,7 +76,7 @@ details: the store owner imports those in the bot.
 - **What reaches your AI provider.** Tool results pass through your Claude Code conversation, so they reach
   the AI provider Claude Code uses and stay in your session history: sales and catalog data, ticket text,
   reviews, custom-order briefs, paid chats' titles, orders paid outside Telegram, staff first names, buyer
-  Telegram ids (only with `customers:read`: a Full or custom token) and licence keys you import through the
+  Telegram ids, tags and notes (only with `customers:read`: a Full or custom token) and licence keys you import through the
   chat. For private keys, use `/addkeys` with a file in the store bot. A token with fewer scopes shares less.
 - **What your store receives and keeps.** Each tool call Claude makes, with its arguments (a reply's text, an
   item's details, coupon terms, keys you import), goes to your store, which applies it like a change made in

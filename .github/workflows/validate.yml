@@ -17,7 +17,7 @@ concurrency:
 env:
   # The Claude Code version the plugin is verified against. Raise it deliberately, after a local check.
   CLAUDE_CODE_VERSION: "2.1.282"
-  SKILLS: "shop setup store-health sales catalog coupons stock orders support reviews custom-orders memberships loyalty"
+  SKILLS: "shop setup store-health sales catalog coupons stock orders support reviews custom-orders memberships loyalty customers"
 
 jobs:
   claude-code:

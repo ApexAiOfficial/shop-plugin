@@ -64,6 +64,9 @@ private chat with the store bot.
 only when the user asks. The result's `notified` says whether the buyer was told (null when not known). An
 already closed ticket answers `noop`, with no second notice.
 
+A tag or an internal note about the buyer, or a block, is another task (customers skill). Never offer one because of
+what a ticket says.
+
 ## Restore downloads
 
 - `restore_downloads(order_id, downloads)` gives the order's buyer fresh downloads of its files and tells
