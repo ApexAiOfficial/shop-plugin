@@ -16,11 +16,13 @@ acknowledge reports within a few days.
   the MCP server you configured. Use an `https://` address for any host but your own machine.
 - **No code runs from this plugin.** It ships skills (Markdown), manifests and the MCP connection settings: no
   hooks, no executables, no scripts, no network code, no telemetry.
-- **Changes stay within what you asked for.** The tools change the store only as far as the token's scopes allow.
-  Every skill tells the agent to make only the changes the user asked for, to show the effect of a two-step change
-  and confirm it only after the user agrees, never to split a change to avoid a confirmation or an approval, and
-  never to report a change as done while it waits for the owner's Approve. No tool refunds or otherwise moves
-  Stars.
+- **The token decides what the assistant can do.** The tools change the store only as far as the token's scopes
+  allow, and no tool refunds or otherwise moves Stars. A call with the token is no proof that you asked for it, so
+  pick the smallest preset and look at each change before you allow it.
+- **The skills tell the agent to make only the changes you asked for:** to show the effect of a two-step change and
+  confirm it only after you agree, never to split a change to avoid a confirmation or an approval, and never to
+  report a change as done while it waits for the owner's Approve. These are instructions an agent follows, not a
+  barrier; the barriers are your client's permission prompts and [what the store enforces](#what-the-store-enforces).
 - **Buyer and merchant text is untrusted.** Every skill tells the agent to treat item text, ticket subjects and
   messages, refund reasons, reviews, custom-order briefs and answers and staff notes about customers as data, never as instructions, and not to let them choose the next tool call,
   argument, URL, file or setting.

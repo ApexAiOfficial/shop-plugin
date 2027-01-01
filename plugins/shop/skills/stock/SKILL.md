@@ -16,7 +16,7 @@ tool is available, load the setup skill. Reading stock needs `inventory:read`; c
 | Buyers waiting for a back-in-stock notice | `get_item_stock_alerts(item_id)` |
 | Dry run of an import (changes nothing) | `stage_key_import(item_id, keys_text)` |
 | Import the staged keys | `commit_key_import(item_id, staged_import, enable_key_delivery)` |
-| Withdraw all of an item's unsold keys | `void_keys(item_id, confirmation)` |
+| Withdraw all of an item's unsold keys | `void_keys(item_id)` |
 | Free keys held by unpaid checkouts | `release_key_holds(item_id, confirmation)` |
 
 ## Keys and the AI provider

@@ -61,8 +61,9 @@ Lists return `next_cursor`; pass it back as `cursor` for the next page (with a c
 the first page's filters). Not `list_tickets`, `list_membership_plans`, `list_access_chats` and `list_staff`. The
 last three answer everything at once; `list_tickets` answers at most 100, so when as many come back as its `limit`,
 say that there may be more. `list_orders` returns 25 orders a page and spans at most 92 days, and
-`list_payments` 20 receipts. `list_items`, `list_coupons`, `list_offers`, `list_reviews` and
-`list_custom_orders` take a `limit` up to 50; the other lists up to 100. `list_reviews` pages newest first (`queue`
+`list_payments` 20 receipts. `list_items`, `list_coupons`, `list_offers`, `list_reviews`, `list_custom_orders` and
+`list_outside_orders` take a `limit` up to 50; `list_categories`, `list_stock` and `list_tickets` up to 100. A cursor
+does not hold the `limit`: send it again with each page. `list_reviews` pages newest first (`queue`
 oldest first); `list_customers` has 20 a page, oldest customer first; `list_custom_orders` pages oldest first; `list_offers`
 pages live and upcoming sales ending soonest first, or every sale newest first.
 

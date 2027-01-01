@@ -27,8 +27,12 @@ same guidance, the safety rules for changes included. They name the tools withou
 
 The store enforces scopes, confirmations, approvals and daily caps itself, so they hold in every client. Two-step
 tools answer `status` `confirmation_required` first, and changes that need the owner's Approve answer
-`pending_approval`; check those with `get_approval`. Keep your client asking before it runs tools marked
-`destructiveHint`, and give an agent the smallest token preset its task needs.
+`pending_approval`; check those with `get_approval`.
+
+Keep your client asking before it runs any tool that changes something (every tool without `readOnlyHint`), not only
+those marked `destructiveHint`: `reply_ticket`, `create_coupon` and others that create or send something are not
+marked. Before you allow a call, look at what it would publish or send: text buyers will read, prices and discounts,
+and customer data that leaves the store. Give an agent the smallest token preset its task needs.
 
 ## Claude Desktop and claude.ai
 

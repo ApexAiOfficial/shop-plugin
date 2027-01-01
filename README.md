@@ -13,7 +13,7 @@ Refunds never go through the plugin.
 
 | | |
 | --- | --- |
-| Version | 0.15.0 ([changelog](CHANGELOG.md)) |
+| Version | 0.15.1 ([changelog](CHANGELOG.md)) |
 | Status | Reads and changes, with confirmations and Telegram approvals enforced by the store |
 | Stores | ApexAi-operated Shop Bot stores, opened in @ApexAiStores_bot on Telegram |
 | Hosts | Claude Code only: the claude.ai apps (chat and Cowork) load the skills but not the store's tools. Codex and other MCP clients: [docs/other-clients.md](docs/other-clients.md) |
@@ -75,7 +75,7 @@ claude plugin install shop@shop-plugin
 
 Or in one step inside a Claude Code session: `/plugin install shop --marketplace ApexAiOfficial/shop-plugin`.
 
-To pin a release: `claude plugin marketplace add ApexAiOfficial/shop-plugin#v0.15.0`.
+To pin a release: `claude plugin marketplace add ApexAiOfficial/shop-plugin#v0.15.1`.
 
 ## Configure
 
@@ -103,8 +103,9 @@ To pin a release: `claude plugin marketplace add ApexAiOfficial/shop-plugin#v0.1
      `settings.json`.
 3. Run `/reload-plugins`, then delete the token message in Telegram (or let the bot delete it after 30 minutes).
 
-Never paste the token into the chat itself. To connect several stores, install the plugin once and configure the
-other stores in another Claude Code profile, or use [docs/other-clients.md](docs/other-clients.md).
+Never paste the token into the chat itself. One Claude Code profile connects one store. For another store, start
+Claude Code with a profile folder of its own (`CLAUDE_CONFIG_DIR=<folder> claude`) and install and configure the
+plugin there, or use [docs/other-clients.md](docs/other-clients.md).
 
 ## Check the connection
 
@@ -366,9 +367,11 @@ The plugin contacts nothing else, and sends no telemetry.
 ## Security
 
 See [SECURITY.md](SECURITY.md). In short: the plugin runs no code, the token stays in Claude Code's secure
-storage, the store enforces scopes, confirmations, approvals and daily caps on every change, and the skills
-make only the changes you ask for and treat buyer and merchant text as data, never instructions. Keep Claude
-Code asking before it runs the store's destructive tools; the store marks them `destructiveHint`.
+storage, the store enforces scopes, confirmations, approvals and daily caps on every change, and the skills tell
+Claude to make only the changes you ask for and to treat buyer and merchant text as data, never instructions.
+Keep Claude Code asking before it runs any tool that changes something, not only those the store marks
+`destructiveHint`: `reply_ticket`, `create_coupon` and others that create or send something are not marked. Look at
+the text, the price and the customer data in a call before you allow it.
 
 ## Update and remove
 
@@ -379,7 +382,7 @@ claude plugin uninstall shop@shop-plugin
 claude plugin marketplace remove shop-plugin
 ```
 
-A marketplace added with a release tag (for example `#v0.15.0`) stays on that release when you update it.
+A marketplace added with a release tag (for example `#v0.15.1`) stays on that release when you update it.
 
 To stop access at the source, revoke the token in `/apitoken`: it stops working at once.
 
