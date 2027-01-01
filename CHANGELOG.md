@@ -5,7 +5,24 @@ All notable changes to this plugin are documented here. The format follows
 
 ## Unreleased
 
-## 0.15.0
+Corrections only: the tools, the scopes and the contract copy are unchanged.
+
+- **Which calls to look at.** The README and `docs/other-clients.md` say to keep the client asking before any tool that
+  changes something. They named only the tools marked destructive, and `reply_ticket`, `create_coupon` and others that
+  create or send something are not marked. Both say to look at the text, the price and the customer data first.
+- **`SECURITY.md`** keeps two things apart: the token decides what the assistant can do, and is no proof that you asked
+  for it; the skills tell the agent to make only the changes you asked for, which is an instruction, not a barrier.
+- **Page limits.** `references/limits.md`: `list_outside_orders` takes a `limit` up to 50, not 100, and a cursor does not
+  hold the `limit`.
+- **Stock skill.** `void_keys` is shown without `confirmation`: every void waits for the owner's Approve, and the store
+  asks for no confirmation.
+- **Setup skill.** A Full token hides and answers reviews; "review moderation" was from before the store's new rules.
+- **Several stores.** The README names the setting for a second Claude Code profile, `CLAUDE_CONFIG_DIR`.
+- **Changelog.** The releases 0.7.0 to 0.15.0 have their dates.
+- **Tests** hold the page limits against the contract, no longer let a skill show a confirmation the store does not ask
+  for, and want a date on every release. The publishing test is simpler.
+
+## 0.15.0 (2026-12-26)
 
 Follows the store's new review rules (API revision 2027-01-01): every review is public at once, buyers read the store's
 answer, a refund marks a review and no longer removes it, and a store hides one only for a rule it breaks. 74 tools, as
@@ -28,7 +45,7 @@ before, and no new scope.
 - **The contract copy** moves to API revision 2027-01-01, synced with `tools/sync_contract.py`.
 - **Tests** pin the four reasons, the two-step answer, the skill's rules and the places that name them.
 
-## 0.14.0
+## 0.14.0 (2026-12-26)
 
 Follows the store's messages about sales (API revision 2026-12-31): 74 tools, from 73.
 
@@ -68,9 +85,10 @@ Follows the store's messages about sales (API revision 2026-12-31): 74 tools, fr
   `set_membership_price` and of a plan's `price_stars` say what a returning member pays, and `set_membership_price`
   names `pricing:write`.
 
-## 0.13.1
+## 0.13.1 (2026-12-26)
 
-Follows the store's new check on ticket replies (API revision 2026-12-30): 73 tools, as before.
+Follows the store's new check on ticket replies (API revision 2026-12-30): 73 tools, as before. It was not released on
+its own: 0.14.0 is the first release that has it.
 
 - **A reply never carries another buyer's words.** The store now holds a `reply_ticket` with 40 or more characters in a
   row of another buyer's ticket of the last 90 days for the owner's Approve, as it does one with contact details. The
@@ -79,7 +97,7 @@ Follows the store's new check on ticket replies (API revision 2026-12-30): 73 to
 - **The contract copy** moves to API revision 2026-12-30, synced with `tools/sync_contract.py`: the description of
   `reply_ticket` alone changed.
 
-## 0.13.0
+## 0.13.0 (2026-12-26)
 
 Follows the store's customer tags, notes and blocks (Shop Bot 0.22.0, API revision 2026-12-29): 73 tools, from 66. A
 store on an earlier revision lists none of the seven, and the skills say so.
@@ -110,7 +128,7 @@ store on an earlier revision lists none of the seven, and the skills say so.
 - **Tests** pin the seven tools' scopes, inputs, limits and hints, the result fields the skill reads, the tool count of
   each preset, the skill's rules and the places in the overview, the references and both READMEs that name them.
 
-## 0.12.0
+## 0.12.0 (2026-12-22)
 
 Follows the store's product texts in more languages (Shop Bot 0.19.0, API revision 2026-12-27): 66 tools, from 65.
 A store on an earlier revision sends no `translations` in `get_item` and lists no `set_item_translation`, and the
@@ -150,7 +168,7 @@ skills say so.
   the skill, its reference, the overview, the references and both READMEs, the question before a free key item is
   published, and the contract's revision, 2026-12-28, which the README and this entry name.
 
-## 0.11.0
+## 0.11.0 (2026-12-21)
 
 Follows the store's loyalty points (Shop Bot 0.18.0, API revision 2026-12-26): 65 tools, from 64. A store on an
 earlier revision has no loyalty terms in `get_store` and lists no `update_loyalty`, and the skills say so.
@@ -187,7 +205,7 @@ earlier revision has no loyalty terms in `get_store` and lists no `update_loyalt
   references and both READMEs, the README's version and release pins, and the contract's revision, 2026-12-26,
   which the README and this entry name.
 
-## 0.10.0
+## 0.10.0 (2026-12-21)
 
 Follows the store's free items and back-in-stock alerts (Shop Bot 0.17.0, API revision 2026-12-25): 64 tools,
 from 63. A store on an earlier revision refuses a price of 0 and lists no `get_item_stock_alerts`, and the skills
@@ -222,7 +240,7 @@ say so.
   the free-item and back-in-stock rules in the skills and references, the README's version and release pins, and
   the contract's revision, 2026-12-25, which the README and this entry name.
 
-## 0.9.0
+## 0.9.0 (2026-12-21)
 
 Follows the store's timed sales and quantity discounts (Shop Bot 0.16.0, API revision 2026-12-24): 63 tools,
 from 58. A store on an earlier revision lists none of the new tools, and the skills say so.
@@ -262,7 +280,7 @@ from 58. A store on an earlier revision lists none of the new tools, and the ski
   measure and suspension in the references, and the contract's revision, 2026-12-24, which the README and this
   entry name.
 
-## 0.8.0
+## 0.8.0 (2026-12-21)
 
 Follows the store's staff roles (Shop Bot 0.15.0, API revision 2026-12-23): 58 tools, from 57. The new tool
 only reads, and a store on an earlier revision does not list it.
@@ -290,7 +308,7 @@ only reads, and a store on an earlier revision does not list it.
   the scope, older tokens, untrusted names and `/staff`, and the contract's revision, 2026-12-23, which the
   README and this entry name.
 
-## 0.7.0
+## 0.7.0 (2026-12-21)
 
 Follows the store's API revision 2026-12-22 (57 tools, from 53). Every new tool only reads; a store on an
 older revision does not list them, and the skills say so.

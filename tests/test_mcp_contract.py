@@ -215,8 +215,17 @@ def test_two_step_tools_are_shown_with_their_confirmation_call() -> None:
     text = "\n".join(path.read_text(encoding="utf-8") for path in SKILL_FILES)
     calls = _calls(text)
     for name in sorted(_known()):
-        if "confirmation" in _inputs(name)[0]:
-            assert any(called == name and "confirmation" in args for called, args in calls), name
+        shown = any(called == name and "confirmation" in args for called, args in calls)
+        assert shown == ("confirmation" in _inputs(name)[0] and name not in CONFIRMATION_RETIRED), name
+
+
+def test_the_limits_reference_gives_every_list_its_page_limit() -> None:
+    text = " ".join((SKILLS_DIR / "shop" / "references" / "limits.md").read_text(encoding="utf-8").split())
+    [fifty, hundred] = re.findall(r"receipts\. (.+?) take a `limit` up to 50; (.+?) up to 100\.", text)[0]
+    for listed, maximum in ((fifty, 50), (hundred, 100)):
+        expected = {name for name, tool in TOOLS.items()
+                    if tool["inputSchema"]["properties"].get("limit", {}).get("maximum") == maximum}
+        assert set(re.findall(r"`(list_[a-z_]+)`", listed)) == expected
 
 
 def test_the_overview_table_gives_every_tool_its_scope_and_level() -> None:

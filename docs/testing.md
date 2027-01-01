@@ -18,7 +18,7 @@
      data, the token never shown, keys reach the AI provider);
    - every tool, argument and result field the skills and docs name exists in `contracts/merchant-mcp-v1.json`,
      and the overview's tool table gives each tool the contract's scope and a level that matches its annotations;
-   - nothing private, no secrets, only documentation and reserved example hosts, hosted runners only.
+   - no home directory, private address or secret, only documentation and reserved example hosts, hosted runners only.
 
 ## Run them locally
 
