@@ -16,7 +16,8 @@
    - every skill has valid front matter, a route, a failure table and the shared safety rules (changes only as
      asked, confirmations only after the user agrees, pending approvals never reported as done, buyer text as
      data, the token never shown, keys reach the AI provider);
-   - every tool, argument and result field the skills and docs name exists in `contracts/merchant-mcp-v1.json`,
+   - every tool and argument the skills and docs name, and every result field listed in `RESULT_FIELDS`
+     (`tests/test_mcp_contract.py`), exists in `contracts/merchant-mcp-v1.json`,
      and the overview's tool table gives each tool the contract's scope and a level that matches its annotations;
    - no home directory, private address or secret, only documentation and reserved example hosts, hosted runners only.
 
@@ -55,7 +56,7 @@ python tools/sync_contract.py path/to/merchant-mcp-v1.json
 python -m pytest tests
 ```
 
-A tool, argument or result field the skills use that the new contract drops fails the tests here.
+A tool or argument the skills use, or a listed result field, that the new contract drops fails the tests here.
 
 ### Tools the contract does not have
 
