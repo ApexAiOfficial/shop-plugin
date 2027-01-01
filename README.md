@@ -13,7 +13,7 @@ Refunds never go through the plugin.
 
 | | |
 | --- | --- |
-| Version | 0.15.0 ([changelog](CHANGELOG.md)) |
+| Version | 0.15.1 ([changelog](CHANGELOG.md)) |
 | Status | Reads and changes, with confirmations and Telegram approvals enforced by the store |
 | Stores | ApexAi-operated Shop Bot stores, opened in @ApexAiStores_bot on Telegram |
 | Hosts | Claude Code only: the claude.ai apps (chat and Cowork) load the skills but not the store's tools. Codex and other MCP clients: [docs/other-clients.md](docs/other-clients.md) |
@@ -75,7 +75,7 @@ claude plugin install shop@shop-plugin
 
 Or in one step inside a Claude Code session: `/plugin install shop --marketplace ApexAiOfficial/shop-plugin`.
 
-To pin a release: `claude plugin marketplace add ApexAiOfficial/shop-plugin#v0.15.0`.
+To pin a release: `claude plugin marketplace add ApexAiOfficial/shop-plugin#v0.15.1`.
 
 ## Configure
 
@@ -382,7 +382,7 @@ claude plugin uninstall shop@shop-plugin
 claude plugin marketplace remove shop-plugin
 ```
 
-A marketplace added with a release tag (for example `#v0.15.0`) stays on that release when you update it.
+A marketplace added with a release tag (for example `#v0.15.1`) stays on that release when you update it.
 
 To stop access at the source, revoke the token in `/apitoken`: it stops working at once.
 

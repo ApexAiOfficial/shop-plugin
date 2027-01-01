@@ -5,6 +5,8 @@ All notable changes to this plugin are documented here. The format follows
 
 ## Unreleased
 
+## 0.15.1 (2027-01-01)
+
 Corrections only: the tools, the scopes and the contract copy are unchanged.
 
 - **Which calls to look at.** The README and `docs/other-clients.md` say to keep the client asking before any tool that

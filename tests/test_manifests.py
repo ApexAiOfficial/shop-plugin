@@ -141,4 +141,5 @@ def test_the_readme_names_the_manifest_version_and_pins_its_tag() -> None:
     assert f"| Version | {version} ([changelog](CHANGELOG.md)) |" in readme
     assert f"`claude plugin marketplace add ApexAiOfficial/shop-plugin#v{version}`" in readme
     assert f"(for example `#v{version}`)" in readme
-    assert version == "0.15.0"
+    released = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8").split("\n## ")[1:]
+    assert version == next(heading for heading in released if not heading.startswith("Unreleased")).split()[0]
