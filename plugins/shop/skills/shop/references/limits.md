@@ -11,7 +11,7 @@ preset, or switches each scope on or off for a custom one.
 | --- | --- |
 | Read-only | Every read except `customers:read`, `support:read` and `staff:read`: catalog, stock, orders, reports, coupons, reviews and custom orders. Changes nothing |
 | Support | `catalog:read`, `orders:read`, `support:read`, `support:write` and `fulfillment:write`: no buyer ids, coupons, catalog changes, reviews or custom orders |
-| Catalog and stock | Read-only plus `catalog:write`, `pricing:write` and `inventory:write` (items and their texts in other languages, prices, sales and quantity discounts, membership plans, version labels, keys) |
+| Catalog and stock | Read-only plus `catalog:write`, `pricing:write` and `inventory:write` (items and their texts in other languages, prices, sales and quantity discounts, membership plans, loyalty points, the referral program, version labels, keys) |
 | Full | Every scope, including `customers:read` (buyer Telegram ids, `list_orders` with `buyer`, and customers' tags, notes and blocks), `coupons:write`, `broadcasts:write`, `reviews:write` and `custom_orders:write`; created on Shop Bot 0.15.0 or later, also `staff:read` (the staff list, `list_staff`) |
 
 - Without `customers:read`, buyer ids come back as `null`. Reviews and custom orders never name their buyer,
@@ -27,30 +27,39 @@ preset, or switches each scope on or off for a custom one.
   owner creates a new Full token, or a custom one with `staff:read`.
 - Sales and quantity discounts came with Shop Bot 0.16.0 (API revision 2026-12-24) and need no new scope: a
   token with `catalog:read` lists `list_offers` and `get_offer`, and one with `catalog:write` lists
-  `create_offer`, `end_offer` and `set_qty_tiers`, which also need `pricing:write`. A store on an earlier
+  `create_offer`, `end_offer` and `set_qty_tiers` if it has `pricing:write` as well. A store on an earlier
   revision lists none of them.
 - Free items and back-in-stock alerts came with Shop Bot 0.17.0 (API revision 2026-12-25) and need no new
   scope: a price of 0 is a price (`pricing:write`), and a token with `inventory:read` lists
   `get_item_stock_alerts`. A store on an earlier revision refuses a price of 0 and lists no
   `get_item_stock_alerts`.
 - Loyalty points came with Shop Bot 0.18.0 (API revision 2026-12-26) and need no new scope: every token reads
-  the terms in `get_store`, and a token with `catalog:write` lists `update_loyalty`, which also needs
-  `pricing:write` (the Catalog and stock and Full presets have both). A store on an earlier revision has no
+  the terms in `get_store`, and a token with `catalog:write` and `pricing:write` lists
+  `update_loyalty` (the Catalog and stock and Full presets have both). A store on an earlier revision has no
   `loyalty` in `get_store` and lists no `update_loyalty`.
 - Item texts in more languages came with Shop Bot 0.19.0 (API revision 2026-12-27) and need no new scope: a token
   with `catalog:read` reads them in `get_item`'s `translations`, and one with `catalog:write` lists
   `set_item_translation`. A store on an earlier revision sends no `translations` and lists no
   `set_item_translation`.
 - Customer tags, notes and blocks came with Shop Bot 0.22.0 (API revision 2026-12-29) and need no new scope: a token
-  with `customers:read` lists `get_customer` and `list_customers`, and one with `support:write` lists `tag_customer`,
-  `untag_customer`, `add_customer_note`, `block_customer` and `unblock_customer`, which also need `customers:read`. A
-  Full token has both, whenever it was created; a Support token has no `customers:read`, so each of the five answers
-  `insufficient_scope`. A store on an earlier revision lists none of them.
+  with `customers:read` lists `get_customer` and `list_customers`, and one with `support:write` as well lists `tag_customer`,
+  `untag_customer`, `add_customer_note`, `block_customer` and `unblock_customer`. A Full token has both, whenever it was
+  created; a Support token has no `customers:read` and lists none of the seven. A store on an earlier revision lists none of them.
 - Messages about sales came with API revision 2026-12-31 and need no new scope: every token reads `sale_messages` in
   `get_store`, and a token with `catalog:write` lists `update_sale_messages`. A store on an earlier revision has neither.
 - Reviews are public at once from API revision 2027-01-01, with no new scope: `withhold_review` then needs a
   `reason`, `respond_review` takes two calls, and `list_reviews` lists all of them unless you name a `status` (`queue` is empty). A store on an earlier revision
   refuses `reason`.
+- The referral program's settings came with API revision 2027-01-05 and need no new scope: every token reads the program in
+  `get_store`, and a token with `catalog:write` and `pricing:write` lists `update_referral_program` (the Catalog and stock
+  and Full presets have both). A store on an earlier revision has no `referral_program` in `get_store` and lists no
+  `update_referral_program`.
+- **A change that always needs two scopes is not listed for a token that lacks either:** the overview's scope column joins
+  them with "+". One whose second scope depends on what you change (a price in `update_item`) is listed, and answers
+  `insufficient_scope` when it is missing.
+- **How many tools a token lists** (created now, all switched on): Full 75, Catalog and stock 53, Read-only 24, Support 20. It is
+  three fewer in a store without outside payments, which has no `list_outside_orders`, `get_outside_order` or
+  `get_outside_payments` for any token.
 - A change the store does not offer yet is not listed for any token. When changes through the API are off for
   the store, no change tool is listed at all, whatever the scopes: only reads work, and a new token does not
   help (ApexAi support can say why).
@@ -97,10 +106,10 @@ and never retry before.
 ## Suspension
 
 While the store is suspended, publishing, switching a membership plan on, creating or widening a coupon,
-a new sale or deeper quantity tiers, more generous loyalty points, and broadcasts answer `store_suspended`;
-other changes still work, translations, ending a sale, clearing or lowering quantity tiers and less generous
-loyalty points included. Buyers cannot claim free items, and no back-in-stock notice is sent, until the store is
-open again.
+a new sale or deeper quantity tiers, more generous loyalty points, a referral program that gives more away, and
+broadcasts answer `store_suspended`; other changes still work, translations, ending a sale, clearing or lowering
+quantity tiers, less generous loyalty points and a referral program that gives less away included. Buyers cannot
+claim free items, and no back-in-stock notice is sent, until the store is open again.
 
 ## Retries
 
@@ -111,8 +120,9 @@ open again.
 - A confirmed call (a customer note, say) or a key commit sent again answers its first result (`replayed` true); an edit repeated
   with the same values answers `noop` (the same answer to a review, the same version label, the same translation,
   the same plan price, a tag the customer holds already).
-- `request_product_file` is neither: every call sends the owner a new prompt (`sent` true: it went out), so
-  never repeat it unless the user asks.
+- `request_product_file` is neither: every call sends the owner a new prompt (`sent` true: it went out). Never repeat it on
+  your own. When the answer is missing or unclear, look in the owner's chat with the store bot first (the user can); ask
+  again only when they want it.
 - A refused call is not stored: fix the cause and call again.
 
 ## Never returned, and not through the API

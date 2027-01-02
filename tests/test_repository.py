@@ -56,6 +56,8 @@ def test_only_reserved_or_documentation_hosts(path) -> None:
 
 def test_every_release_in_the_changelog_has_its_date() -> None:
     headings = re.findall(r"^## (?!Unreleased$)(.+)$", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), re.M)
+    while re.fullmatch(r"\d+\.\d+\.\d+ \(Unreleased\)", headings[0]):  # waits for its release, above every released one
+        del headings[0]
     dates = [re.fullmatch(r"\d+\.\d+\.\d+ \((\d{4}-\d{2}-\d{2})\)", heading) for heading in headings]
     assert all(dates), [heading for heading, date in zip(headings, dates) if not date]
     assert [date[1] for date in dates] == sorted((date[1] for date in dates), reverse=True)

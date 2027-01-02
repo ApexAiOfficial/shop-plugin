@@ -43,12 +43,13 @@ PENDING_TOOLS: dict[str, dict] = {}
 #: The customer writes also need customers:read, which their descriptions say.
 CUSTOMER_WRITES = ("tag_customer", "untag_customer", "add_customer_note", "block_customer", "unblock_customer")
 PRICING_TOOLS = {"create_item", "update_item", "add_variant", "update_variant", "create_bundle", "update_bundle",
-                 "reprice_items", "set_membership_price", "create_offer", "end_offer", "set_qty_tiers", "update_loyalty"}
+                 "reprice_items", "set_membership_price", "create_offer", "end_offer", "set_qty_tiers", "update_loyalty",
+                 "update_referral_program"}
 APPROVAL_TOOLS = {"update_item", "add_variant", "update_variant", "update_bundle", "reprice_items", "create_coupon",
                   "update_coupon", "reply_ticket", "send_broadcast", "publish_review", "respond_review",
                   "clarify_custom_order", "reject_custom_order", "set_membership_price", "create_category",
                   "update_category", "create_item", "create_bundle", "set_version_label", "void_keys",
-                  "create_offer", "set_qty_tiers", "update_loyalty", "set_item_translation",
+                  "create_offer", "set_qty_tiers", "update_loyalty", "update_referral_program", "set_item_translation",
                   "block_customer", "unblock_customer", "update_sale_messages", "set_membership_active"}
 
 #: Tools whose contract keeps a `confirmation` input that the store no longer asks for: `void_keys` always
@@ -324,10 +325,16 @@ OFFER_FIELDS = ["id", "name", "percent_off", "scope", "item_id", "category_id", 
 #: The loyalty-points terms, as get_store and update_loyalty answer them and the loyalty skill reads them.
 LOYALTY_TERMS = ["enabled", "rate", "max_order_pct", "hold_days"]
 
+#: The referral program's values a merchant sets, and the two that only the store's operator sets, as get_store and
+#: update_referral_program answer them and the referrals skill reads them.
+REFERRAL_VALUES = ["enabled", "discount_pct", "reward_pct", "min_order_stars", "rewards_at_checkout"]
+REFERRAL_OPERATORS = ["reward_cap_stars", "paused"]
+
 #: Result fields the skills tell the agent to read, by tool. A contract update that drops one fails here.
 RESULT_FIELDS = {
     "get_store": ["store", "token", "name", "tier", "scopes", "expires_at", "features", "protected_files",
-                  "referral_rewards_at_checkout", "cart_reminder_after_hours", "loyalty", *LOYALTY_TERMS],
+                  "referral_rewards_at_checkout", "cart_reminder_after_hours", "loyalty", *LOYALTY_TERMS,
+                  "referral_program", *REFERRAL_VALUES, *REFERRAL_OPERATORS],
     "needs_attention": ["needs_operator", "low_stock", "open_tickets"],
     "list_payments": ["health", "data", "needs_operator", "pending_fulfillment", "unverified",
                       "oldest_open_age_seconds", "reconciler_stale", "order_id", "state", "anomaly_code",
@@ -416,6 +423,7 @@ RESULT_FIELDS = {
     "end_offer": [*ENVELOPE, "id", "status", "ended_at"],
     "set_qty_tiers": [*ENVELOPE, "item_id", "qty_tiers", "min_qty", "percent_off"],
     "update_loyalty": [*ENVELOPE, *LOYALTY_TERMS],
+    "update_referral_program": [*ENVELOPE, *REFERRAL_VALUES, *REFERRAL_OPERATORS],
     "update_sale_messages": [*ENVELOPE, "sale_messages"],
     "list_customers": ["data", "next_cursor", "tag", "total", "tg_user_id", "tags", "blocked"],
     "get_customer": ["untrusted_fields", "tg_user_id", "tags", "notes", "body", "author", "created_at", "notes_total",
@@ -530,31 +538,91 @@ PRESETS = {
     ("Full", 2): _FULL_V2,
     ("Full", 1): _FULL_V1,
 }
-#: How many tools the store lists for each preset (Shop Bot 0.22.0's own tests pin the same counts for Read-only,
-#: Catalog and stock and Full in each scopes version; Support, which has no `inventory:read`, is 25 in every version).
-PRESET_TOOL_COUNTS = {("Read-only", 3): 24, ("Read-only", 2): 24, ("Read-only", 1): 20, ("Support", 3): 25,
-                      ("Catalog and stock", 3): 52, ("Catalog and stock", 2): 52, ("Catalog and stock", 1): 48,
-                      ("Full", 3): 74, ("Full", 2): 73, ("Full", 1): 64}
+#: A second scope that every call of a change needs, besides its own in the contract. The store does not list such a
+#: tool for a token without it (its `always_scopes`; the contract copy has the first scope only).
+ALWAYS_SCOPES = {
+    **dict.fromkeys(("create_item", "add_variant", "create_bundle", "reprice_items", "set_membership_price", "create_offer",
+                     "end_offer", "set_qty_tiers", "update_loyalty", "update_referral_program"), "pricing:write"),
+    **dict.fromkeys(("tag_customer", "untag_customer", "add_customer_note", "block_customer", "unblock_customer"),
+                    "customers:read"),
+}
+#: Listed only by a store whose operator switched outside payments on.
+OUTSIDE_TOOLS = {"list_outside_orders", "get_outside_order", "get_outside_payments"}
+#: How many tools a store with outside payments lists for each preset; without them it is three fewer.
+PRESET_TOOL_COUNTS = {("Read-only", 3): 24, ("Read-only", 2): 24, ("Read-only", 1): 20, ("Support", 3): 20,
+                      ("Catalog and stock", 3): 53, ("Catalog and stock", 2): 53, ("Catalog and stock", 1): 49,
+                      ("Full", 3): 75, ("Full", 2): 74, ("Full", 1): 65}
 
 
-def _listed(scopes: tuple[str, ...]) -> set[str]:
-    """The tools a token with SCOPES is listed: each tool its scopes reach, `get_store` for any token and
-    `get_approval` for a token with a write scope (the overview's scope column)."""
+def _listed(scopes: tuple[str, ...], *, outside: bool = True) -> set[str]:
+    """The tools a token with SCOPES is listed: each tool all of whose fixed scopes it has, `get_store` for any token and
+    `get_approval` for a token with a write scope (the overview's scope column). OUTSIDE: outside payments are on."""
     writes = any(scope.endswith(":write") for scope in scopes)
     return {name for name, scope in contract()["scopes"].items()
-            if scope in scopes or (scope is None and (name == "get_store" or writes))}
+            if (scope in scopes or (scope is None and (name == "get_store" or writes)))
+            and ALWAYS_SCOPES.get(name, scope) in (scope, *scopes) and (outside or name not in OUTSIDE_TOOLS)}
 
 
 def test_each_preset_lists_the_stores_tool_count() -> None:
-    """74 tools for a Full token created now, 73 for one created before the staff list, 64 before reviews and
-    custom orders; Catalog and stock 52 (48 before reviews and custom orders), Read-only 24 (20 before them) and
-    Support 25, of which five need `customers:read`, which it lacks."""
-    assert len(TOOLS) == 74
+    """75 tools for a Full token created now, 74 for one created before the staff list, 65 before reviews and
+    custom orders; Catalog and stock 53 (49 before reviews and custom orders), Read-only 24 (20 before them) and
+    Support 20: the five customer changes need `customers:read` too, which it lacks. Each is three fewer in a store
+    without outside payments."""
+    assert len(TOOLS) == 75
     assert [len(set(PRESETS[("Full", version)])) for version in (1, 2, 3)] == [14, 18, 19]
     assert {preset: len(_listed(scopes)) for preset, scopes in PRESETS.items()} == PRESET_TOOL_COUNTS
+    assert {preset: len(_listed(scopes, outside=False)) + 3 for preset, scopes in PRESETS.items()} == PRESET_TOOL_COUNTS
+    assert not _listed(_SUPPORT) & {name for name, second in ALWAYS_SCOPES.items() if second == "customers:read"}
     assert set(_listed(PRESETS[("Full", 3)])) == set(TOOLS)
     for scope in {scope for scopes in PRESETS.values() for scope in scopes} - {"pricing:write"}:
         assert scope in contract()["scopes"].values(), f"no tool needs {scope}: the presets above are stale"
+
+
+def test_the_overview_names_both_scopes_of_a_change_that_always_needs_two() -> None:
+    """The scope column writes `one` + `two` for exactly the tools that a token without the second does not list."""
+    rows = re.findall(r"^\| `(\w+)` \|.*?\| (`[^|]+?`) \|", (ROOT / "plugins/shop/skills/shop/SKILL.md").read_text(encoding="utf-8"), re.M)
+    both = {name: re.findall(r"`([^`]+)`", scopes) for name, scopes in rows if "` + `" in scopes}
+    assert {name: second for name, (_, second) in both.items()} == ALWAYS_SCOPES
+    assert {name: first for name, (first, _) in both.items()} == {name: contract()["scopes"][name] for name in ALWAYS_SCOPES}
+
+
+def test_the_texts_say_which_tools_are_not_listed() -> None:
+    """A Support token has no customer tool at all: no page says that one is listed and then refuses. The three reasons
+    why a tool is missing stand together, and the counts are the test's own."""
+    pages = {path: " ".join((ROOT / path).read_text(encoding="utf-8").split()) for path in (
+        "plugins/shop/skills/shop/references/limits.md", "plugins/shop/skills/shop/SKILL.md", "plugins/shop/skills/customers/SKILL.md",
+        "plugins/shop/skills/shop/references/errors.md", "README.md")}
+    for path, text in pages.items():
+        assert "each of the five answers `insufficient_scope`" not in text and "each answers `insufficient_scope`" not in text, path
+        assert "note or block answers `insufficient_scope`" not in text, path
+    limits = pages["plugins/shop/skills/shop/references/limits.md"]
+    for needle in ("Full 75", "Catalog and stock 53", "Read-only 24", "Support 20", "three fewer", "outside payments",
+                   "is not listed for a token that lacks either"):
+        assert needle in limits, needle
+    assert "outside payments" in pages["plugins/shop/skills/shop/SKILL.md"]
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    entry = " ".join(changelog[changelog.index("## 0.16.0"):changelog.index("## 0.15.1")].split())
+    for needle in ("API revision 2027-01-04", "Support token lists 20 tools", "`request_product_file`", "another customer's words"):
+        assert needle in entry, needle
+
+
+def test_a_file_request_is_repeated_only_on_purpose() -> None:
+    """Every page that names the request says to look in the owner's chat before it is sent again."""
+    for path in ("plugins/shop/skills/catalog/SKILL.md", "plugins/shop/skills/shop/SKILL.md",
+                 "plugins/shop/skills/shop/references/errors.md", "plugins/shop/skills/shop/references/limits.md"):
+        text = " ".join((ROOT / path).read_text(encoding="utf-8").split())
+        assert "look in the owner's chat with the store bot first" in text, path
+
+
+def test_the_four_texts_that_repeat_another_customers_words_wait() -> None:
+    """API revision 2027-01-04: a reply, an answer to a review, a question on a custom order and its rejection."""
+    for name in ("reply_ticket", "respond_review", "clarify_custom_order", "reject_custom_order"):
+        assert "40 or more characters in a row of what" in TOOLS[name]["description"], name
+        assert re.search(rf"^\| `{name}` \|.*others' words", (ROOT / "plugins/shop/skills/shop/SKILL.md").read_text(encoding="utf-8"), re.M), name
+    approvals = " ".join((ROOT / "plugins/shop/skills/shop/references/approvals.md").read_text(encoding="utf-8").split())
+    assert "since API revision 2027-01-04" in approvals and "`respond_review`" in approvals[approvals.index("Another buyer's words"):]
+    for skill in ("reviews", "custom-orders"):
+        assert "40 or more characters" in " ".join((ROOT / f"plugins/shop/skills/{skill}/SKILL.md").read_text(encoding="utf-8").split()), skill
 
 
 def test_only_a_full_token_created_now_lists_the_staff_list() -> None:
@@ -822,7 +890,7 @@ def test_a_reply_with_another_buyers_words_waits_from_api_revision_2026_12_30() 
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     entry = " ".join(changelog[changelog.index("## 0.13.1"):changelog.index("## 0.13.0")].split())
     assert "moves to API revision 2026-12-30" in entry and "73 tools, as before" in entry
-    assert "40 or more characters in a row of another buyer's recent ticket" in TOOLS["reply_ticket"]["description"]
+    assert "40 or more characters in a row of what another buyer wrote lately" in TOOLS["reply_ticket"]["description"]
 
 
 def test_the_sale_messages_come_with_api_revision_2026_12_31() -> None:
@@ -852,6 +920,59 @@ def test_the_sale_messages_come_with_api_revision_2026_12_31() -> None:
                    "Never say that they are off before `get_approval` says `done`",
                    "`changed`: the owner chose another setting in the meantime"):
         assert needle in skill, needle
+
+
+def test_the_referral_program_comes_with_api_revision_2027_01_05() -> None:
+    """The contract copy's revision, which the README and the 0.16.0 entry name with the tool count and each preset's."""
+    assert contract()["api_revision"] == "2027-01-05"
+    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
+    assert f"(API revision 2027-01-05, {len(TOOLS)} tools" in readme
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    entry = " ".join(changelog[changelog.index("## 0.16.0"):changelog.index("## 0.15.1")].split())
+    assert f"{len(TOOLS)} tools, from 74" in entry and "moves to API revision 2027-01-05" in entry
+    for needle in ("`update_referral_program`", "No new scope", "a Full token lists 75 tools (74 for one created before the staff list",
+                   "65 before reviews", "Catalog and stock 53", "Read-only 24", "Support 20"):
+        assert needle in entry, needle
+
+
+def test_the_referral_program_tool_has_its_scopes_inputs_and_hints() -> None:
+    """API revision 2027-01-05 adds one write, `update_referral_program` (`catalog:write`, and its description says
+    `pricing:write` too): five optional values, each with the store's range, never the operator's two. A change that gives
+    more away waits for the owner and is refused while the store is suspended. `get_store` carries the program."""
+    assert contract()["scopes"]["update_referral_program"] == "catalog:write"
+    tool = TOOLS["update_referral_program"]
+    assert _inputs("update_referral_program") == (set(REFERRAL_VALUES), set())
+    assert tool["inputSchema"]["additionalProperties"] is False  # reward_cap_stars and paused are refused
+    ranges = {name: [(option.get("minimum"), option.get("maximum")) for option in prop["anyOf"] if option["type"] != "null"]
+              for name, prop in tool["inputSchema"]["properties"].items()}
+    assert ranges == {"enabled": [(None, None)], "discount_pct": [(1, 50)], "reward_pct": [(0, 50)],
+                      "min_order_stars": [(1, 10000)], "rewards_at_checkout": [(None, None)]}
+    hints = tool["annotations"]
+    assert (hints["readOnlyHint"], hints["destructiveHint"], hints["idempotentHint"]) == (False, True, True)
+    for needle in ("Needs pricing:write", "needs the owner's approval", "the others are direct",
+                   "switching on; while on, a larger discount or reward or a smaller smallest order; rewards at checkout on",
+                   "refused while the store is suspended", "Buyers who already came through a link keep the numbers they came with",
+                   "rewards already earned stay", "(/referralgrant)", "reward_cap_stars and paused are the operator's"):
+        assert needle in tool["description"], needle
+    program = TOOLS["get_store"]["outputSchema"]["$defs"]["ReferralProgram"]
+    assert set(program["properties"]) == set(program["required"]) == {*REFERRAL_VALUES, *REFERRAL_OPERATORS}
+    assert "referral program" in TOOLS["get_store"]["description"]
+    assert "update_referral_program" not in _live_check().NO_ARGUMENT_TOOLS  # a write: the live check never calls it
+
+
+def test_no_text_says_that_giving_more_away_by_referral_is_direct() -> None:
+    """Every table and list that names the write, or what a suspended store refuses, names the owner's Approve with it."""
+    skills = ROOT / "plugins/shop/skills"
+    rows = [line for path in (ROOT / "README.md", skills / "shop" / "SKILL.md")
+            for line in path.read_text(encoding="utf-8").splitlines() if line.startswith("| `update_referral_program` |")]
+    assert len(rows) == 2 and all("pricing:write" in row and "| direct; approval " in row for row in rows), rows
+    approvals = " ".join((skills / "shop" / "references" / "approvals.md").read_text(encoding="utf-8").split())
+    assert "every change of the referral program that gives more away (`update_referral_program`)" in approvals
+    for path in (ROOT / "README.md", ROOT / "SECURITY.md", ROOT / "plugins/shop/README.md"):
+        assert "referral program that gives more away" in " ".join(path.read_text(encoding="utf-8").split()), path.name
+    for name in ("limits.md", "errors.md"):
+        assert "referral program that gives more away" in " ".join(
+            (skills / "shop" / "references" / name).read_text(encoding="utf-8").split()), name
 
 
 def test_no_text_says_that_switching_a_membership_plan_on_is_direct() -> None:
@@ -889,14 +1010,11 @@ def test_no_text_says_that_switching_the_sale_messages_off_is_direct() -> None:
 
 
 def test_reviews_follow_api_revision_2027_01_01() -> None:
-    """The contract copy's revision, which the README and the 0.15.0 entry name: no tool came or went; hiding a review
-    takes one of four reasons, the answer to a review previews first, and a review says that its order was refunded."""
-    assert contract()["api_revision"] == "2027-01-01"
-    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
-    assert f"(API revision 2027-01-01, {len(TOOLS)} tools" in readme
+    """The 0.15.0 entry names the revision: no tool came or went; hiding a review takes one of four reasons, the answer
+    to a review previews first, and a review says that its order was refunded."""
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     entry = " ".join(changelog[changelog.index("## 0.15.0"):changelog.index("## 0.14.0")].split())
-    assert "moves to API revision 2027-01-01" in entry and f"{len(TOOLS)} tools" in entry
+    assert "moves to API revision 2027-01-01" in entry and "74 tools" in entry
     withhold = TOOLS["withhold_review"]["inputSchema"]
     assert withhold["properties"]["reason"]["anyOf"] == [
         {"type": "string", "enum": ["private_details", "threat_or_insult", "off_topic", "fake_confirmed"]}, {"type": "null"},

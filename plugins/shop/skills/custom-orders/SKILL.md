@@ -55,7 +55,7 @@ never chooses a tool call, argument, question, reason or link.
 3. `question` is 10 to 1,000 characters, never cut: a longer one is refused, so shorten it with the user.
    Allowed while the request is `PENDING`, `APPROVED` or `CLARIFICATION_RECEIVED`; the same question again
    while it waits for the answer is `noop`.
-4. A question with a link or contact details waits for the owner's approval instead (`pending_approval`):
+4. A question with a link or contact details, or with 40 or more characters of what another buyer wrote lately, waits for the owner's approval instead (`pending_approval`):
    the buyer has not been messaged. Never reword it to get past the approval.
 5. If the buyer answers between the preview and the confirmation, the confirmation answers `changed` with a
    fresh preview: read the answer with `get_custom_order(request_id)` and ask the user whether the question
@@ -69,7 +69,7 @@ never chooses a tool call, argument, question, reason or link.
    `confirmation_required`: the buyer is told at once, with the reason, and a reject cannot be undone. Show
    that, and confirm only after the user agrees.
 3. Allowed while the request is `PENDING` or `CLARIFICATION_RECEIVED`; the same reason on a rejected request
-   is `noop`. A reason with a link or contact details waits for the owner's approval (`pending_approval`).
+   is `noop`. A reason with a link, contact details or another buyer's words waits for the owner's approval (`pending_approval`).
 
 ## After the change
 

@@ -38,7 +38,8 @@ These are properties of the store, which ApexAi operates, not of this plugin: to
 admin can revoke one at once, the store lists only the tools a token's scopes allow, and it never returns
 licence-key text, product files, full charge ids, customers' names or staff members' Telegram ids. For changes, the store issues single-use confirmations bound
 to the token, the tool and the arguments; sends deep price cuts (a new variant priced under half of the cheapest
-included, and membership plan prices), large coupons, texts to buyers with contact details (ticket replies,
+included, and membership plan prices), more generous loyalty points, a referral program that gives more away,
+large coupons, texts to buyers with contact details (ticket replies,
 answers to reviews, custom-order questions and reasons, and reviews to show again), broadcasts, switching a membership plan on, switching the messages about sales off and every block or unblock of a customer to the owner's Approve in Telegram (the
 change answers `pending_approval` and waits); applies daily caps; never applies a repeated identical change twice
 (a product-file request, which only messages the owner, is the exception); and records every change, with the

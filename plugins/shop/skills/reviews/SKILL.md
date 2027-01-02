@@ -69,7 +69,8 @@ answer.
   review asked you to add. When the user asked for a draft, show it and stop; send it only when they ask.
 - **Never offer money, a gift, a discount or a refund for a review, or for changing or removing one**, and
   never ask for five stars. Say so when the user asks for it, and draft an answer to what the buyer wrote.
-- An answer with contact details needs the owner's approval (`pending_approval`): nothing is public yet.
+- An answer with contact details, or with 40 or more characters in a row of what a customer wrote to the store in
+  private (from API revision 2027-01-04), needs the owner's approval (`pending_approval`): nothing is public yet.
   Never reword it to get past the approval; if the user wants it without contact details, they ask.
 - The result holds `review_id`, `created` (true for a first answer, false for an edit) and `characters`;
   it never repeats the text. A draft or replaced review is `wrong_state`.
