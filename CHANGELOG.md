@@ -5,6 +5,37 @@ All notable changes to this plugin are documented here. The format follows
 
 ## Unreleased
 
+## 0.16.0 (2027-01-02)
+
+Follows the store's referral program (API revision 2027-01-05): 75 tools, from 74.
+
+- **`update_referral_program`** (`catalog:write` and `pricing:write`): switch the referral program on or off, and set a
+  new buyer's discount, the reward for the buyer who shared, the smallest first order that counts and whether buyers can
+  use rewards in the cart. `get_store` reads the program as `referral_program`. Every change that gives more away waits
+  for the owner's Approve (`pending_approval`) and is refused while the store is suspended; the others are direct. No new
+  scope: a Full token lists 75 tools (74 for one created before the staff list, 65 before reviews and custom orders),
+  Catalog and stock 53, Read-only 24 and Support 20.
+- **A new `referrals` skill** reads the program first and says, before any change, what it gives away in Stars, what the
+  owner must approve, that buyers who already came through a link keep the numbers they came with, that rewards in the
+  cart count for rewards held already, and that `reward_cap_stars` and `paused` are the operator's. Asked what referrals
+  cost, it gives the new buyers' discounts as one part and says that the rewards cannot be read through the API. It also
+  answers to "an affiliate program for my buyers" and keeps that apart from ApexAi's own affiliate program.
+- **Corrected:** the store-health skill said that only ApexAi support changes whether buyers can use referral rewards at
+  checkout. Since this revision it is a value of the referral program.
+- **A Support token lists 20 tools, not 25.** The five customer changes need `customers:read` as well, so the store does
+  not list them for it at all; the skills said that they are listed and answer `insufficient_scope`. The same holds for
+  each change that always needs `pricing:write`. In a store without outside payments every token lists three tools
+  fewer; `references/limits.md` has the counts and all the reasons why a tool is missing.
+- **`request_product_file` is asked again only on purpose.** When the answer is missing or unclear the prompt may have
+  arrived all the same: every page now says to look in the owner's chat with the store bot first.
+- **More texts wait for the owner when they repeat another customer's words** (API revision 2027-01-04): an answer to a
+  review, a question on a custom order and its rejection, as a ticket reply does already.
+- **The overview**, `references/approvals.md`, `references/limits.md`, `references/errors.md`, the orders and sales skills,
+  SECURITY.md and the README name the tool, what waits for the owner and what an older store lacks.
+- **The contract copy** moves to API revision 2027-01-05, synced with `tools/sync_contract.py`.
+- **Tests** pin the tool's scopes, ranges and hints and what the skill must say first, and count each preset with both
+  scopes of a change, with and without outside payments.
+
 ## 0.15.1 (2027-01-01)
 
 Corrections only: the tools, the scopes and the contract copy are unchanged.

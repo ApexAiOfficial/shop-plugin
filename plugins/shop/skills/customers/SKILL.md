@@ -7,9 +7,9 @@ description: This skill should be used when the user asks to "tag this customer 
 
 **Route.** Use the `shop` MCP tools (Claude Code shows them as `mcp__plugin_shop_shop__<tool>`). If no shop
 tool is available, load the setup skill. Reading needs `customers:read`; every change needs `support:write` and
-`customers:read` (the store bot's Full preset, or a custom token with both). A Support token lists the five
-change tools but lacks `customers:read`, so each answers `insufficient_scope`. These tools came with Shop Bot
-0.22.0 (API revision 2026-12-29); an older store lists none of them.
+`customers:read` (the store bot's Full preset, or a custom token with both). A Support token lacks
+`customers:read`, so it lists none of them. These tools came with Shop Bot 0.22.0 (API revision 2026-12-29); an
+older store lists none of them either.
 
 | Step | MCP tool |
 | --- | --- |
@@ -91,8 +91,7 @@ again, the store tells the customer how. A customer who is not blocked answers `
 
 | Result | Meaning | Do |
 | --- | --- | --- |
-| The customer tools are not listed | The token lacks `customers:read` or `support:write`, or the store is older than API revision 2026-12-29 | Check the scopes with `get_store`; the owner creates a Full token, or a custom one with both (setup skill) |
-| `insufficient_scope` | The token has `support:write` without `customers:read` | The same; never look for the customer another way |
+| The customer tools are not listed | The token lacks `customers:read` or `support:write`, or the store is older than API revision 2026-12-29 | Check the scopes with `get_store`; the owner creates a Full token, or a custom one with both (setup skill). Never look for the customer another way |
 | `not_found` | The store does not know that Telegram id | Ask the user to check the id |
 | `invalid_arguments` | A tag over 25 characters or a note over 1,000, say | Ask the user for a shorter one |
 | `invalid_request` | The tag has other characters, a limit is reached, or the account cannot be blocked | Report the message |

@@ -18,7 +18,7 @@ tool is available, load the setup skill.
 
 `sales_summary(days)` takes `days` 7, 30 or 90 (default 30). It returns `current` and `previous` (the same
 length just before), each with `gross_stars`, `net_stars`, `paid_orders`, `average_order_stars`,
-`refunded_orders`, `refunded_stars`, `coupon_discounts`, `referral_discounts`, `membership_charges`,
+`refunded_orders`, `refunded_stars`, `coupon_discounts`, `referral_discounts` (referrals skill), `membership_charges`,
 `membership_stars`, `live_members` and `top_items` (`title`, `quantity`, `revenue_stars`), plus
 `new_buyers`, `returning_buyers`, `checkouts`, `checkouts_paid`, `open_tickets` and a daily or weekly
 `series` (`bucket_days` long). Sales paid outside Telegram are never in the Stars numbers: `current` and

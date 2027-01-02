@@ -34,9 +34,11 @@ When the user asks how the store is set up for buyers, call `get_store`: `store.
 API revision 2026-12-22 or later; an older store has none) says whether product files go out protected
 (`protected_files`: buyers cannot forward or save them), whether buyers may spend referral rewards at
 checkout (`referral_rewards_at_checkout`), and after how many hours a forgotten cart is recalled once
-(`cart_reminder_after_hours`, 0: never). These come from the store's hosting settings: ApexAi support
-changes them, not a tool. `store.loyalty` holds the loyalty-points terms (API revision 2026-12-26), which the
-loyalty skill reads and changes.
+(`cart_reminder_after_hours`, 0: never). `protected_files` and `cart_reminder_after_hours` come from the store's
+hosting settings: ApexAi support changes them, not a tool. So does `referral_rewards_at_checkout` on a store before API
+revision 2027-01-05; since then it is a value of the referral program, which `store.referral_program` holds and the
+referrals skill reads and changes. `store.loyalty` holds the loyalty-points terms (API revision 2026-12-26), which
+the loyalty skill reads and changes.
 
 ## How the owner hears of sales
 

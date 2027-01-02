@@ -1,9 +1,9 @@
 # Shop Bot
 
-Shop Bot is a Telegram store for digital goods, priced in Telegram Stars, that ApexAi runs for you. With this
-plugin, its merchants run their store from Claude Code in plain language: sales and what needs attention,
-catalog, translations, prices and discounts, free items, loyalty points, coupons, licence keys, support
-tickets, download restores, reviews, custom-order requests, and customer tags, notes and blocks.
+Shop Bot is a Telegram store for digital goods, priced in Telegram Stars, that ApexAi runs for you. This plugin
+lets you run it from Claude Code in plain language: sales and what needs attention, catalog, translations,
+prices and discounts, free items, loyalty points, referral program, coupons, licence keys, support tickets,
+download restores, reviews, custom-order requests, and customer tags, notes and blocks.
 
 **Claude Code only.** The claude.ai apps (chat and Cowork) load the plugin's skills but not the store's tools,
 whose address and token come from settings those apps do not ask for.
@@ -34,9 +34,9 @@ claude plugin install shop@shop-plugin
 
 1. In a private chat with your store bot, send `/apitoken new Claude` and pick what the token may do:
    Read-only (changes nothing), Support (tickets and download restores), Catalog and stock (items, prices,
-   discounts, loyalty points, categories, membership plans and keys) or Full (everything, coupons, broadcasts,
-   reviews, custom orders, customers and the staff list included). Pick the smallest that covers the job. The bot shows
-   the token once, with a copy button, and your store's MCP address.
+   discounts, loyalty points, referral program, categories, membership plans and keys) or Full (everything,
+   coupons, broadcasts, reviews, custom orders, customers and the staff list included). Pick the smallest that
+   covers the job. The bot shows the token once, and your store's MCP address.
 2. In Claude Code, run `/plugin`, open Shop Bot under Installed, choose Configure options, and enter the
    address and the token. Then run `/reload-plugins`.
 3. Ask: "Check my shop connection."
@@ -60,10 +60,10 @@ The token's preset decides what Claude may change, and the store, not the plugin
 - **Direct:** routine edits (a new item, a description, a reply) happen in one call.
 - **Two-step:** deletions and other destructive changes first return the exact effect and change nothing.
   Claude shows you that effect and confirms only after you agree.
-- **Approval:** big changes (a price a buyer could reach under half with every discount counted, more generous
-  loyalty points, large coupons, broadcasts, voiding licence keys, customer blocks, text buyers read with contact details) wait
-  until the store owner taps Approve on the store bot's card in Telegram. Claude reports them as waiting until
-  then.
+- **Approval:** big changes (a price a buyer could reach under half, every discount counted; more generous
+  loyalty points; a referral program that gives more away; large coupons, broadcasts, voiding licence keys,
+  customer blocks, text buyers read with contact details) wait until the store owner taps Approve on the store
+  bot's card in Telegram. Until then Claude reports them as waiting.
 
 Refunds never go through the plugin, and neither do an item's first licence keys or keys holding contact
 details: the store owner imports those in the bot.
@@ -97,6 +97,6 @@ details: the store owner imports those in the bot.
 ## Support
 
 Write to support@apexaiofficial.com or open a [GitHub issue](https://github.com/ApexAiOfficial/shop-plugin/issues).
-Full documentation, every tool and every error code:
+Full documentation:
 [github.com/ApexAiOfficial/shop-plugin](https://github.com/ApexAiOfficial/shop-plugin#readme).
 Terms: [apexaiofficial.com/terms](https://apexaiofficial.com/terms).

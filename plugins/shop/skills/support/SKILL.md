@@ -51,7 +51,7 @@ tool is available, load the setup skill. The ticket tools need `support:read`; r
    anything: the reply goes out only if the owner taps Approve in Telegram, and `get_approval(approval_id)`
    then holds `delivered` in its `result`. Do not send a second, shorter or reworded reply to get past the
    approval; if the user wants a reply without contact details, they ask for it. A reply that repeats 40 or more
-   characters of another buyer's recent ticket waits the same way (a store before API revision 2026-12-30 does
+   characters of what another buyer wrote lately waits the same way (a store before API revision 2026-12-30 does
    not check this): tell the user, and suggest a reply without them.
 5. The result of a sent reply has `ticket_id`, `status` (`answered`: the ticket now waits for the buyer) and
    `delivered`: true when Telegram took the reply, false when the reply is on the ticket but may not have

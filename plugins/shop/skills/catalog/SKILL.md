@@ -153,8 +153,7 @@ Buyers who read one of the store's other languages see an item's text in it. Rea
   for the item's (or the variant's) file; files never travel through the API, and the file the owner sends in
   reply is attached.
 - **Every call sends the owner a new prompt.** Call it once, only when the user asks, and never retry it on
-  your own, not after an error or a timeout either. When nothing seems to have happened, ask the user whether
-  the owner got the prompt.
+  your own, not after an error or a timeout either: look in the owner's chat with the store bot first (ask the user).
 
 ## Present the result
 

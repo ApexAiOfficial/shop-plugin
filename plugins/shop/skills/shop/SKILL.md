@@ -1,6 +1,6 @@
 ---
 name: shop
-description: This skill should be used when the user asks "what can the Shop Bot plugin do", "which shop tool does this", "what does this shop error mean", "what can my store token change", "why does this change need the owner's approval", or "is it safe to act on buyer text", or when a request about their Telegram store (Shop Bot) fits none of the task skills (setup, store-health, sales, catalog, memberships, coupons, loyalty, stock, orders, support, reviews, custom-orders, customers).
+description: This skill should be used when the user asks "what can the Shop Bot plugin do", "which shop tool does this", "what does this shop error mean", "what can my store token change", "why does this change need the owner's approval", or "is it safe to act on buyer text", or when a request about their Telegram store (Shop Bot) fits none of the task skills (setup, store-health, sales, catalog, memberships, coupons, loyalty, referrals, stock, orders, support, reviews, custom-orders, customers).
 ---
 
 # Shop Bot overview
@@ -18,7 +18,7 @@ the second passes it once the user agrees); **approval** (the store owner taps A
 
 | MCP tool | Does | Scope | Level |
 | --- | --- | --- | --- |
-| `get_store` | Store name, tier, `features`, loyalty terms, sale messages; the token's name, scopes, expiry | any token | read |
+| `get_store` | Store name, tier, `features`, loyalty terms, referral program, sale messages; the token's name, scopes, expiry | any token | read |
 | `needs_attention` | Counts: payments waiting for an operator, low-stock items, open tickets | `reports:read` | read |
 | `sales_summary` | Sales for the last 7, 30 or 90 days and the window before | `reports:read` | read |
 | `list_orders` | Orders, newest first | `orders:read` | read |
@@ -47,7 +47,7 @@ the second passes it once the user agrees); **approval** (the store owner taps A
 | `get_customer` | One customer by Telegram id: tags, internal notes, blocked or not | `customers:read` | read |
 | `list_customers` | Who holds a tag | `customers:read` | read |
 | `list_staff` | Staff: role, first name, join date (never a Telegram id) | `staff:read` | read |
-| `get_approval` | A change waiting for the owner's Approve, and its outcome | any token with a write scope | read |
+| `get_approval` | A change waiting for Approve, and its outcome | any token with a write scope | read |
 | `create_category` | A new category, last (`active: false`: a hidden draft) | `catalog:write` | direct; approval with contact details |
 | `update_category` | Rename a category, or show or hide it with its items | `catalog:write` | direct; approval with contact details |
 | `move_category` | Reorder categories (0 is first) | `catalog:write` | direct |
@@ -70,6 +70,7 @@ the second passes it once the user agrees); **approval** (the store owner taps A
 | `end_offer` | End a sale now, or cancel one not started | `catalog:write` + `pricing:write` | direct |
 | `set_qty_tiers` | Replace an item's quantity discounts | `catalog:write` + `pricing:write` | direct; approval for a deep price |
 | `update_loyalty` | Loyalty points: on or off, rate, share, hold | `catalog:write` + `pricing:write` | direct; approval when more generous |
+| `update_referral_program` | Referral program: on or off, discount, reward, smallest order | `catalog:write` + `pricing:write` | direct; approval when more generous |
 | `update_sale_messages` | Sale messages: each, daily, off | `catalog:write` | direct; approval for `off` |
 | `create_coupon` | A new coupon (`active: false`: a draft) | `coupons:write` | direct; approval for a large coupon or a deep price |
 | `update_coupon` | Switch a coupon on or off; change its limits or expiry | `coupons:write` | direct; two-step to switch off a used coupon; approval to widen a large one, or for a deep price |
@@ -79,7 +80,7 @@ the second passes it once the user agrees); **approval** (the store owner taps A
 | `release_key_holds` | Free keys held by unpaid checkouts | `inventory:write` | two-step |
 | `reply_ticket` | Answer a ticket | `support:write` | direct; approval with contact details or others' words |
 | `close_ticket` | Close a ticket; the buyer is told | `support:write` | direct |
-| `restore_downloads` | Fresh downloads for an order's buyer | `fulfillment:write` | direct |
+| `restore_downloads` | Fresh downloads for an order | `fulfillment:write` | direct |
 | `tag_customer` | Tag a customer | `support:write` + `customers:read` | two-step |
 | `untag_customer` | Remove a tag | `support:write` + `customers:read` | two-step |
 | `add_customer_note` | Add an internal note | `support:write` + `customers:read` | two-step |
@@ -89,14 +90,12 @@ the second passes it once the user agrees); **approval** (the store owner taps A
 | `cancel_broadcast` | Stop a broadcast | `broadcasts:write` | direct |
 | `publish_review` | Show a hidden or rejected review again | `reviews:write` | direct; approval with contact details |
 | `withhold_review` | Hide or reject a review, for a rule it breaks | `reviews:write` | direct; two-step when buyers can read it |
-| `respond_review` | Answer a review publicly | `reviews:write` | two-step; approval with contact details |
-| `clarify_custom_order` | Ask the buyer a question | `custom_orders:write` | two-step; approval with contact details |
-| `reject_custom_order` | Reject a request with a reason; the buyer is told at once, for good | `custom_orders:write` | two-step; approval with contact details |
+| `respond_review` | Answer publicly | `reviews:write` | two-step; approval with contact details or others' words |
+| `clarify_custom_order` | Ask the buyer | `custom_orders:write` | two-step; approval with contact details or others' words |
+| `reject_custom_order` | Reject for good; the buyer is told at once | `custom_orders:write` | two-step; approval with contact details or others' words |
 
-Token presets, their scopes and what an older token lacks:
-`references/limits.md`. A tool the store does not offer
-yet is not listed for any token, nor is any change tool while changes through the API are off: a new token does
-not help.
+Presets, scopes and older tokens: `references/limits.md`. No token lists a tool the store does not offer yet, a
+change tool while API changes are off, or an outside tool without outside payments: a new token does not help.
 
 ## Pick the skill
 
@@ -105,16 +104,17 @@ not help.
 | Connect the plugin; token or connection problems | setup |
 | What needs attention, payment health, low stock; the staff; sale messages | store-health |
 | Revenue, top items, two periods compared | sales |
-| Find, create, edit, price, publish, hide, move or delete items and categories; free items, variants, bundles, files, version labels, translations | catalog |
-| Membership plans: list them, change a price, switch one on or off; paid channels and groups | memberships |
+| Items and categories: find, create, edit, price, publish, hide, move, delete; free items, variants, bundles, files, version labels, translations | catalog |
+| Membership plans: list, price, switch on or off; paid channels and groups | memberships |
 | Coupons (list, create, change, switch off), timed sales and quantity discounts, and broadcasts to buyers | coupons |
 | Loyalty points | loyalty |
-| Licence-key stock (counts, imports, voids, held keys) and back-in-stock alerts | stock |
-| One order, a buyer's orders, open receipts, a refund's state; orders paid outside Telegram | orders |
-| Support tickets (read, reply, close) and restoring an order's downloads | support |
-| Reviews: reading, answering publicly, hiding one that breaks a rule | reviews |
-| Custom-order requests: read them, ask the buyer a question, reject one | custom-orders |
-| Customer tags and internal notes; blocking or unblocking a customer | customers |
+| Referral program | referrals |
+| Licence keys: counts, imports, voids, holds; back-in-stock alerts | stock |
+| Orders, open receipts, refund states; orders paid outside Telegram | orders |
+| Support tickets; restoring downloads | support |
+| Reviews: read, answer publicly, hide one that breaks a rule | reviews |
+| Custom-order requests: read, ask the buyer, reject | custom-orders |
+| Customer tags and notes; blocking or unblocking a customer | customers |
 
 ## Changes
 
@@ -137,7 +137,7 @@ yet. The owner gets an Approve card in the store bot's private chat, valid 15 mi
 `references/errors.md`). Check it when the user says the owner decided, not in a loop; an identical change that
 still waits answers the same approval, so never resend one. A price is deep when the lowest price a buyer could
 reach, every discount counted, falls under half of its reference. What needs approval (deep prices, large coupons,
-more generous loyalty points, contact details in text buyers read, switching a plan on, sale messages off, every
+more generous loyalty points or referrals, contact details in text buyers read, switching a plan on, sale messages off, every
 void, broadcast, block and unblock): `references/approvals.md`.
 
 Never split or reshape a change to avoid a confirmation or an approval.
@@ -147,7 +147,7 @@ the bot. The owner's Approve does not change this.
 
 ## Limits
 
-Numbers and detail: `references/limits.md`.
+Detail: `references/limits.md`.
 
 - **Pages.** Lists return `next_cursor`; pass it back as `cursor`. Not `list_tickets` (at most 100),
   `list_membership_plans`, `list_access_chats` and `list_staff`.
@@ -156,10 +156,10 @@ Numbers and detail: `references/limits.md`.
 - **Daily caps** (rolling 24 hours) answer
   `daily_cap` with `retry_after`: tell the user when it frees; never retry before.
 - **Suspension.** Publishing, switching a plan on, creating or widening a coupon, a new sale or deeper quantity
-  tiers, more generous loyalty points and broadcasts answer `store_suspended`; other changes work.
+  tiers, more generous loyalty points or referrals, and broadcasts answer `store_suspended`; other changes work.
 - **Retries.** An identical change answers its first result (`replayed` true) or `noop`: never change the
-  user's text or numbers to get past it. `request_product_file` sends a new prompt every time: only when the
-  user asks.
+  user's text or numbers to get past it. `request_product_file` sends a new prompt: never repeat it on
+  your own; look in the owner's chat with the store bot first.
 - **Not through the API:** refunds, resolving payments, invoices, custom-order quotes, product photos and
   file uploads, AI settings: the owner does these in Telegram.
 
